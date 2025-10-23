@@ -1,0 +1,83 @@
+// --- API Data Structures ---
+import type { LucideIcon } from "lucide-react";
+
+export interface ApiUser {
+  id: number;
+  studentId: string | null;
+  username: string;
+  email: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  gender: string;
+  phoneNumber: string | null;
+  profilePictureUrl: string | null;
+  programId: string | null;
+  departmentId: string | null;
+  yearLevel: string | null;
+  enrollmentDate: string | null;
+  status: string | null;
+  createdAt: string;
+  updatedAt: string | null;
+  roles: Array<{ id: number; name: string }>;
+  errorMessage: string | null;
+  deleted: boolean;
+}
+
+// Generic paginated response from backend
+export interface ApiResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
+}
+
+// --- UI Data Structures ---
+export interface User {
+  id: number;
+  fullName: string;
+  emailAddress: string;
+  status: "Active" | "Inactive";
+  role: string;
+}
+
+// --- Authentication & Role Types ---
+export type UserRole =
+  | "SYSTEM_ADMIN"
+  | "PRESIDENT"
+  | "INSTRUCTOR"
+  | "REGISTRAR"
+  | "STUDENT"
+  | "DEPARTMENT_HEAD";
+
+export interface AuthToken {
+  sub: string;
+  authorities: string[];
+  exp?: number;
+  iat?: number;
+}
+
+// --- Dashboard Component Props ---
+export interface DashboardCardProps {
+  title: string;
+  value: string | number;
+  icon?: React.ComponentType<unknown>;
+  trend?: {
+    value: number;
+    isPositive: boolean;
+  };
+  color?: "blue" | "green" | "yellow" | "red" | "purple";
+}
+
+// --- Navigation Types ---
+export interface NavMainItem {
+  title: string;
+  url: string;
+  icon?: LucideIcon;
+  isActive?: boolean;
+  items?: Array<{
+    title: string;
+    url: string;
+  }>;
+}
