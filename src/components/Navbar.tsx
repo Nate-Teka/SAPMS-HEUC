@@ -29,7 +29,6 @@ const Navbar = () => {
         <BreadcrumbNavbar />
       </div>
       <div className="flex items-center gap-4">
-        <Link href="/">Dashboard</Link>
         <DropdownMenu>
           <DropdownMenuTrigger>
             <Button variant="outline" size="icon">

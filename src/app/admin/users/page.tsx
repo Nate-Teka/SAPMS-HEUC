@@ -2,16 +2,18 @@
 import MyGrid from '@/components/MyGrid'
 import UserTable from '@/components/UserTable';
 import { Totaluser } from '@/components/TotalUsers';
+import { TotalUsers } from '@/components/totaluserstest';
+import { CreateUserForm } from '@/components/CreateUserDrawer';
 export default function UserManagementPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* ---- Top 4 Cards / Charts ---- */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-primary-foreground p-1 rounded-xl shadow-sm">
-          <Totaluser/>
+        <div className="bg-primary-foreground p-1 rounded-xl">
+          <TotalUsers/>
         </div>
         <div className="bg-primary-foreground p-4 rounded-xl shadow-sm">
-          
+  
         </div>
         <div className="bg-primary-foreground p-4 rounded-xl shadow-sm">
         

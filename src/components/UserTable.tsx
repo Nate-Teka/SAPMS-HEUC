@@ -17,6 +17,17 @@ import type {
 import { ModuleRegistry, AllCommunityModule } from "ag-grid-community";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+ import {
+    Drawer,
+    DrawerClose,
+    DrawerContent,
+    DrawerDescription,
+    DrawerFooter,
+    DrawerHeader,
+    DrawerTitle,
+    DrawerTrigger
+ } from "@/components/ui/drawer"
+ import { CreateUserForm } from '@/components/CreateUserDrawer';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -25,6 +36,7 @@ import "ag-grid-community/styles/ag-theme-alpine.css";
 
 import { userService, apiClient } from "@/services/api";
 import type { ApiUser, ApiResponse } from "@/types";
+
 
 /* ----------------------------- Types ----------------------------- */
 type Role = { id: number; name: string };
@@ -339,9 +351,7 @@ export default function UserTable() {
         </Button>
         
         <div className="ml-auto text-sm text-muted-foreground gap-4">
-          <Button>
-          Add new user
-        </Button>
+         <CreateUserForm/>
         </div>
       </div>
 
