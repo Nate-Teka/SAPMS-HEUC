@@ -1,4 +1,5 @@
 // /config/menu/menuConfig.ts
+import { url } from "inspector";
 import {
   LayoutDashboard,
   Users,
@@ -18,7 +19,7 @@ import {
   ServerCog,
   Bell,
   ShieldCheck,
-} from "lucide-react"
+} from "lucide-react";
 
 // System Admin Menu Items
 export const systemAdminMenuItems = [
@@ -69,7 +70,7 @@ export const systemAdminMenuItems = [
     ],
   },
 */
- /* {
+  /* {
     title: "Configuration",
     icon: "Settings",
     items: [
@@ -92,8 +93,18 @@ export const systemAdminMenuItems = [
       { title: "Data Archival", url: "/admin/data/archival" },
     ],
   },
+  {
+    title: "Departments",
+    icon: "Building2",
+    items: [
+      { title: "Accounting and finance", url: "/departments/accounting_finance/" },
+      { title: "Architecture", url: "/departments/architecture/" },
+      { title: "Computer Science", url: "/departments/computer_science/" },
+      { title: "Marketing management", url: "/departments/marketing_management/" },
+    ],
+  },
 
-  /*{
+  /* {
     title: "Maintenance",
     icon: "ServerCog",
     items: [

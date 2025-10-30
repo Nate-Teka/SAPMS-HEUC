@@ -291,6 +291,7 @@ export default function UserTable() {
     for (const r of selected) {
       try {
         await userService.deleteUser(r.id);
+        console.log("deleted:", r.id);
       } catch (e) {
         console.error("delete error", e);
       }
@@ -316,32 +317,35 @@ export default function UserTable() {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-5">
         <Input
-          className="px-3 py-2 rounded border w-full sm:w-64"
+          className="px-3 py-2 rounded border w-full sm:w-64 "
           placeholder="Quick search..."
           value={quickFilter}
           onChange={(e) => setQuickFilter(e.target.value)}
         />
         <button
           onClick={handleExportCsv}
-          className="px-2 py-1 rounded bg-green-600 text-white hover:bg-green-700"
+          className="px-2 py-1 rounded bg-green-600 text-sm text-white hover:bg-green-500"
         >
           Export CSV
         </button>
-        <Button onClick={handleRefresh} className="px-3 py-2 rounded border">
-          Refresh
-        </Button>
-        <Button
-          onClick={handleBulkDelete}
-          variant="destructive"
-          className="px-2 py-1 rounded text-white"
+        <button
+          onClick={handleRefresh}
+          className="px-2 py-1 rounded text-sm bg-white text-gray-900 hover:bg-indigo-100"
         >
-          Delete Selected
-        </Button>
-        
+          Refresh
+        </button>
+        <button
+          onClick={handleBulkDelete}
+          className="px-2 py-1 rounded text-sm bg-red-700 text-white hover:bg-red-500"
+        >
+          Delete selected
+        </button>
+
         <div className="ml-auto text-sm text-muted-foreground gap-4">
-          <Button>
-          Add new user
-        </Button>
+          {/* <Button>Add new user</Button> */}
+          <button
+          className="px-2 py-1 rounded text-sm bg-white text-gray-900 hover:bg-indigo-200"
+          >Add new user</button>
         </div>
       </div>
 

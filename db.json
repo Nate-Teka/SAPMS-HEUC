@@ -1,0 +1,56 @@
+{
+  "users": {
+    "content": [
+      {
+        "id": 1,
+        "username": "jdoe",
+        "email": "jdoe@example.com",
+        "firstName": "John",
+        "middleName": "A.",
+        "lastName": "Doe",
+        "phoneNumber": "+15551234567",
+        "profilePictureUrl": "https://example.com/avatars/jdoe.png",
+        "createdAt": "2025-10-26T08:00:00Z",
+        "roles": [
+          { "name": "STUDENT" },
+          { "name": "USER" }
+        ],
+        "deleted": false,
+        "gender": "Male"
+      },
+      {
+        "id": 2,
+        "username": "asmith",
+        "email": "asmith@example.com",
+        "firstName": "Alice",
+        "middleName": "",
+        "lastName": "Smith",
+        "phoneNumber": "+15559876543",
+        "profilePictureUrl": "https://example.com/avatars/asmith.png",
+        "createdAt": "2025-10-25T14:30:00Z",
+        "roles": [
+          { "name": "INSTRUCTOR" }
+        ],
+        "deleted": false,
+        "gender": "Female"
+      },
+      {
+        "id": 3,
+        "username": "bmiller",
+        "email": "bmiller@example.com",
+        "firstName": "Bob",
+        "middleName": null,
+        "lastName": "Miller",
+        "phoneNumber": "+15557654321",
+        "profilePictureUrl": null,
+        "createdAt": "2025-10-20T10:15:00Z",
+        "roles": [
+          { "name": "ADMIN" }
+        ],
+        "deleted": true,
+        "gender": "Male"
+      }
+    ],
+    "totalElements": 3
+  }
+}
