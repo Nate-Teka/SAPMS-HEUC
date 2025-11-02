@@ -141,6 +141,7 @@ export const instructorMenuItems = [
     items: [
       { title: "Gradebook", url: "/instructor/gradebook" },
       { title: "Attendance", url: "/instructor/attendance" },
+      { title: "Bulk add", url: "/instructor/bulkadd" },
     ],
   },
 ];
