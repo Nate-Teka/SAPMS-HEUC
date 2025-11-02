@@ -1,7 +1,7 @@
 import type { ApiUser, ApiResponse } from '@/types'; // Import backend types
 
-// Local Page type for paginated API responses
-interface Page<T> {
+// Generic Page type for paginated API responses
+export interface Page<T> {
   content: T[];
   totalElements?: number;
   totalPages?: number;
@@ -9,10 +9,13 @@ interface Page<T> {
   number?: number;
 }
 
-// API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+// API Base URL (configurable via .env)
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
-// API Client Class (remains the same)
+// -----------------------------------------------------------------------------
+// 🔧 API CLIENT
+// -----------------------------------------------------------------------------
 class ApiClient {
   private baseURL: string;
 
@@ -24,8 +27,11 @@ class ApiClient {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('authToken') : null;
-    
+    const token =
+      typeof window !== 'undefined'
+        ? localStorage.getItem('authToken')
+        : null;
+
     const config: RequestInit = {
       headers: {
         'Content-Type': 'application/json',
@@ -38,12 +44,18 @@ class ApiClient {
     const response = await fetch(`${this.baseURL}${endpoint}`, config);
 
     if (!response.ok) {
-      // Attempt to parse error response for more details
-      const errorData = await response.json().catch(() => ({ message: 'An unknown error occurred' }));
-      throw new Error(`API request failed: ${response.status} ${response.statusText} - ${errorData.message || ''}`);
+      // Try to extract backend error message
+      const errorData = await response
+        .json()
+        .catch(() => ({ message: 'An unknown error occurred' }));
+      throw new Error(
+        `API request failed: ${response.status} ${response.statusText} - ${
+          errorData.message || ''
+        }`
+      );
     }
 
-    // Handle responses with no content
+    // No content (204)
     if (response.status === 204) {
       return null as T;
     }
@@ -51,12 +63,11 @@ class ApiClient {
     return response.json();
   }
 
-  // GET request
+  // HTTP Methods
   async get<T>(endpoint: string): Promise<T> {
     return this.request<T>(endpoint, { method: 'GET' });
   }
 
-  // POST request
   async post<T>(endpoint: string, data?: unknown): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'POST',
@@ -64,7 +75,6 @@ class ApiClient {
     });
   }
 
-  // PUT request
   async put<T>(endpoint: string, data?: unknown): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'PUT',
@@ -72,32 +82,37 @@ class ApiClient {
     });
   }
 
-  // DELETE request
   async delete<T>(endpoint: string): Promise<T> {
     return this.request<T>(endpoint, { method: 'DELETE' });
   }
 }
 
-// Create API client instance
+// Create a shared instance
 export const apiClient = new ApiClient(API_BASE_URL);
 
-// --- UPDATED User Service ---
+// -----------------------------------------------------------------------------
+// 👥 USER SERVICE
+// -----------------------------------------------------------------------------
 export const userService = {
-  // Returns the API paginated response with ApiUser items
   getAllUsers: () => apiClient.get<ApiResponse<ApiUser>>('/users/all-users'),
   getUserById: (id: number) => apiClient.get<ApiUser>(`/users/${id}`),
-  createUser: (userData: unknown) => apiClient.post('/users/create', userData),
-  updateUser: (id: number, userData: unknown) => apiClient.put<ApiUser>(`/users/${id}`, userData),
+  createUser: (userData: unknown) =>
+    apiClient.post<ApiUser>('/users/create', userData),
+  updateUser: (id: number, userData: unknown) =>
+    apiClient.put<ApiUser>(`/users/${id}`, userData),
   deleteUser: (id: number) => apiClient.delete<void>(`/users/${id}`),
 };
 
-// --- UPDATED Auth Service ---
-interface LoginResponse {
+// -----------------------------------------------------------------------------
+// 🔐 AUTH SERVICE
+// -----------------------------------------------------------------------------
+
+export interface LoginResponse {
   token: string;
-  // Add other properties from your JwtResponse if any
+  // Add more if backend returns extra fields like `roles`, `expiresIn`, etc.
 }
 
-interface AuthProfile {
+export interface AuthProfile {
   fullName?: string;
   name?: string;
   username?: string;
@@ -106,9 +121,34 @@ interface AuthProfile {
   avatarUrl?: string;
 }
 
+export interface CompleteProfileRequest {
+  email: string;
+  newPassword: string;
+  gender: string; // "MALE" | "FEMALE" | "UNSPECIFIED"
+  phoneNumber?: string;
+}
+
 export const authService = {
   login: (credentials: { username: string; password: string }) =>
     apiClient.post<LoginResponse>('/auth/login', credentials),
+
   getProfile: () => apiClient.get<AuthProfile>('/auth/me'),
-  // Other auth methods...
+
+  // Send code to user's email
+  requestCode: (email: string) =>
+    apiClient.post<string>(
+      `/auth/request-code?email=${encodeURIComponent(email)}`
+    ),
+
+  // Verify code
+  verifyCode: (email: string, code: string) =>
+    apiClient.post<string>(
+      `/auth/verify-code?email=${encodeURIComponent(email)}&code=${encodeURIComponent(
+        code
+      )}`
+    ),
+
+  // Complete profile (returns token)
+  completeProfile: (data: CompleteProfileRequest) =>
+    apiClient.post<LoginResponse>('/auth/complete-profile', data),
 };
