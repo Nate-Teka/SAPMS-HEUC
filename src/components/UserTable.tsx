@@ -259,7 +259,8 @@ export default function UserTable() {
         status: u.deleted ? "Inactive" : "Active",
         gender: u.gender || "",
         rolesDisplay: (u.roles || []).map((r) => r.name).join(", "),
-      }));
+      })
+    );
 
       console.log("UserTable mappedData:", mappedData);
 

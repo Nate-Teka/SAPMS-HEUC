@@ -1,4 +1,4 @@
-import type { ApiUser, ApiResponse } from '@/types'; // Import backend types
+import type { ApiUser, ApiResponse, Course } from '@/types'; // Import backend types
 
 // Generic Page type for paginated API responses
 export interface Page<T> {
@@ -101,6 +101,19 @@ export const userService = {
   updateUser: (id: number, userData: unknown) =>
     apiClient.put<ApiUser>(`/users/${id}`, userData),
   deleteUser: (id: number) => apiClient.delete<void>(`/users/${id}`),
+};
+
+// -----------------------------------------------------------------------------
+// 📚 Course service
+// -----------------------------------------------------------------------------
+export const courseService = {
+  getAllCourses: (id: number) => apiClient.post<ApiResponse<Course>>(`/courses/by-department/${id}`),
+  getCourseById: (id: number) => apiClient.get<Course>(`/courses/${id}`),
+  createCourse: (userData: unknown) =>
+    apiClient.post<Course>('/courses/create', userData),
+  updateCourse: (id: number, userData: unknown) =>
+    apiClient.put<Course>(`/courses/${id}`, userData),
+  deleteCourse: (id: number) => apiClient.delete<void>(`/courses/${id}`),
 };
 
 // -----------------------------------------------------------------------------

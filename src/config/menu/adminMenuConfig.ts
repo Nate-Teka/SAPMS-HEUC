@@ -139,8 +139,9 @@ export const instructorMenuItems = [
     title: "My Courses",
     icon: "ClipboardList",
     items: [
-      { title: "Gradebook", url: "/instructor/gradebook" },
       { title: "Attendance", url: "/instructor/attendance" },
+      { title: "Gradebook", url: "/instructor/gradebook" },
+      { title: "Assessment score", url: "/instructor/assessment-score" },
     ],
   },
 ];
