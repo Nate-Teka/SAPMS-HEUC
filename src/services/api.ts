@@ -1,4 +1,4 @@
-import type { ApiUser, ApiResponse } from '@/types'; // Import backend types
+import type { ApiUser, ApiResponse, UpdateUserPrivilegesRequest } from '@/types'; // Import backend types
 
 // Generic Page type for paginated API responses
 export interface Page<T> {
@@ -100,6 +100,8 @@ export const userService = {
     apiClient.post<ApiUser>('/users/create', userData),
   updateUser: (id: number, userData: unknown) =>
     apiClient.put<ApiUser>(`/users/${id}`, userData),
+  updateUserPrivileges: (id: number, data: UpdateUserPrivilegesRequest) =>
+    apiClient.put<ApiUser>(`/users/${id}/privileges`, data),
   deleteUser: (id: number) => apiClient.delete<void>(`/users/${id}`),
 };
 
@@ -152,3 +154,4 @@ export const authService = {
   completeProfile: (data: CompleteProfileRequest) =>
     apiClient.post<LoginResponse>('/auth/complete-profile', data),
 };
+

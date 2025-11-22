@@ -1,9 +1,11 @@
-import GridExample from "@/components/AGTable";
+"use client";
+import DashboardCards from "@/components/DashboardCards";
 
 export default function HomePage() {
   return (
-    <div className="flex items-center ">
-        <h1>Admin Home Page</h1>
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold">Admin Home Page</h1>
+      
     </div>
   );
 }

@@ -81,3 +81,16 @@ export interface NavMainItem {
     url: string;
   }>;
 }
+
+export interface UpdateUserRequest {
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  email?: string;
+  phoneNumber?: string;
+  gender?: string;
+}
+
+export interface UpdateUserPrivilegesRequest {
+  roleIds: string[]; 
+}

@@ -14,6 +14,10 @@ import {
 import { systemAdminMenuItems } from "@/config/menu/adminMenuConfig";
 import { NavMain } from "./nav-main";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
+import { NavUser } from "./nav-user";
+import { useAuthUser } from "@/hooks/useAuthUser";
+
+
 
 const AdminSidebar = () => {
   return (
@@ -39,23 +43,6 @@ const AdminSidebar = () => {
         <NavMain items={systemAdminMenuItems}/>
       </SidebarContent>
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton>
-                  <User2 /> <span>John Doe</span>
-                  <ChevronUp className="ml-auto" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem>Profile</DropdownMenuItem>
-                <DropdownMenuItem>Settings</DropdownMenuItem>
-                <DropdownMenuItem>Logout</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   );
