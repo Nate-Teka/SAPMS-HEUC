@@ -59,6 +59,7 @@ export function LoginForm({
       // 1️⃣ Save token
       if (typeof window !== "undefined") {
         localStorage.setItem("authToken", res.token)
+        console.log("Token saved:", res.token)
       }
 
       // 2️⃣ Decode token to extract roles

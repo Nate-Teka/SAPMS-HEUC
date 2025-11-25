@@ -1,4 +1,4 @@
-import type { ApiUser, ApiResponse, Course } from '@/types'; // Import backend types
+import type { ApiUser, ApiResponse, Course, Assessment } from '@/types'; // Import backend types
 
 // Generic Page type for paginated API responses
 export interface Page<T> {
@@ -91,6 +91,21 @@ class ApiClient {
 export const apiClient = new ApiClient(API_BASE_URL);
 
 // -----------------------------------------------------------------------------
+// 📋 ASSESSMENT SERVICE
+// -----------------------------------------------------------------------------
+export const assessmentService = {
+
+  getMyAssessments: () => apiClient.get<ApiResponse<Assessment>>('/assessments/my-assessments'),
+  deleteAssessment: (id: number) => apiClient.delete<void>(`/assessments${id}`),
+  createAssessment: (assessmentData: unknown) =>
+    apiClient.post<Assessment>('/assessments'
+, assessmentData),
+  updateAssessment: (id: number, userData: unknown) =>
+    apiClient.put<Assessment>(`/assessments/${id}`, userData),
+  getAllAssessmentsForCourse: (id: number) => apiClient.delete<Assessment>(`/assessments/${id}`),
+};
+
+// -----------------------------------------------------------------------------
 // 👥 USER SERVICE
 // -----------------------------------------------------------------------------
 export const userService = {
@@ -109,10 +124,10 @@ export const userService = {
 export const courseService = {
   getAllCourses: (id: number) => apiClient.post<ApiResponse<Course>>(`/courses/by-department/${id}`),
   getCourseById: (id: number) => apiClient.get<Course>(`/courses/${id}`),
-  createCourse: (userData: unknown) =>
-    apiClient.post<Course>('/courses/create', userData),
-  updateCourse: (id: number, userData: unknown) =>
-    apiClient.put<Course>(`/courses/${id}`, userData),
+  createCourse: (courseData: unknown) =>
+    apiClient.post<Course>('/courses', courseData),
+  updateCourse: (id: number, courseData: unknown) =>
+    apiClient.put<Course>(`/courses/${id}`, courseData),
   deleteCourse: (id: number) => apiClient.delete<void>(`/courses/${id}`),
 };
 

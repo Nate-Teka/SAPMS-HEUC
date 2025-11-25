@@ -38,7 +38,16 @@ export interface  Course{
   createdAt: boolean;            
   updatedAt: string;           
 }
-
+export interface Assessment{
+  userId: number;
+  courseId: number;
+  name: string;
+  type: string;
+  maxScore: number;
+  weight: number;
+  dueDate: string;
+  description: string;
+}
 
 // Generic paginated response from backend
 export interface ApiResponse<T> {

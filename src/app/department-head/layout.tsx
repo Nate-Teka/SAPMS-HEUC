@@ -3,6 +3,7 @@ import Navbar from "@/components/Navbar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { cookies } from "next/headers";
 import { AppSidebar } from "@/components/app-sidebar";
+import DepartmentHeadSidebar from "@/components/DepartmentHeadSidebar";
 
 export default async function DepartmentHeadRootLayout({
   children,
@@ -13,7 +14,7 @@ export default async function DepartmentHeadRootLayout({
   const defaultOpen = cookieStore.get("sidebar_state")?.value === "true";
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
-      <InstructorSidebar/>
+      <DepartmentHeadSidebar/>
       <main className="w-full">
         <Navbar />
         <div className="px-4">{children}</div>

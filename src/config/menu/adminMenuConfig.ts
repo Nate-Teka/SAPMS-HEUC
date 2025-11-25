@@ -141,6 +141,21 @@ export const instructorMenuItems = [
     items: [
       { title: "Attendance", url: "/instructor/attendance" },
       { title: "Gradebook", url: "/instructor/gradebook" },
+      { title: "Modality builder", url: "/instructor/modality-builder" },
+      { title: "Assessment score", url: "/instructor/assessment-score" },
+    ],
+  },
+];
+// Instructor Menu Items
+export const departmentHeadMenuItems = [
+  { title: "Dashboard", icon: "LayoutDashboard", url: "/instructor/dashboard" },
+
+  {
+    title: "My Courses",
+    icon: "ClipboardList",
+    items: [
+      { title: "Modality builder", url: "/department-head/modality-builder" },
+      { title: "Course offering builder", url: "/instructor/gradebook" },
       { title: "Assessment score", url: "/instructor/assessment-score" },
     ],
   },
