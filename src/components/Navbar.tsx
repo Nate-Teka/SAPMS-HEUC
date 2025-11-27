@@ -20,17 +20,15 @@ const Navbar = () => {
   const { theme, setTheme } = useTheme();
   return (
     <nav className="p-4 flex items-center justify-between">
-      <div className="flex justify-between items-center">
-        <SidebarTrigger />
-        <Separator
-          orientation="vertical"
-          className="mr-2 data-[orientation=vertical]:h-4"
-        />
-        <BreadcrumbNavbar />
-      </div>
+      <div className="flex items-center gap-2 h-6">
+  <SidebarTrigger />
+  <Separator orientation="vertical" className="h-4" />
+  <BreadcrumbNavbar />
+</div>
+
       <div className="flex items-center gap-4">
         <DropdownMenu >
-          <DropdownMenuTrigger asChild>
+          <DropdownMenuTrigger asChild asChild>
             <Button variant="outline" size="icon">
               <Sun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
               <Moon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
@@ -72,6 +70,7 @@ const Navbar = () => {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        
       </div>
     </nav>
   );

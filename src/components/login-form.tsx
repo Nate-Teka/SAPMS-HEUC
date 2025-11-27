@@ -2,34 +2,27 @@
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { jwtDecode } from "jwt-decode"
-import { authService } from "@/services/api"
+import { useLogin } from "@/lib/api/auth/auth.hooks" 
 
-// --- Helper: Determine redirect path based on roles ---
 const getDashboardPath = (roles: string[]): string => {
   if (roles.includes("SYSTEM_ADMIN")) return "/admin"
   if (roles.includes("DEPARTMENT_HEAD")) return "/department-head"
   if (roles.includes("INSTRUCTOR")) return "/instructor"
   if (roles.includes("STUDENT")) return "/student"
+  if (roles.includes("REGISTRAR")) return "/registrar"
   return "/dashboard"
 }
-
-// --- Token structure (for type safety) ---
 interface DecodedToken {
-  authorities: string[]
-  email: string
-  exp: number
-  iat: number
-  id: number
-  sub: string
+  authorities?: string[]
+  email?: string
+  exp?: number
+  iat?: number
+  id?: number
+  sub?: string
 }
 
 export function LoginForm({
@@ -37,45 +30,36 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"form">) {
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const loginMutation = useLogin()
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    setError(null)
-    setLoading(true)
 
     const formData = new FormData(e.currentTarget)
     const username = (formData.get("username") || "").toString()
     const password = (formData.get("password") || "").toString()
 
-    try {
-      const res = await authService.login({ username, password })
+    loginMutation.mutate(
+      { username, password },
+      {
+        onSuccess: (data) => {
+          
+          if (typeof window !== "undefined") {
+            localStorage.setItem("authToken", data.token)
+          }
 
-      if (!res || !res.token) {
-        throw new Error("Invalid response from server")
+          const decoded = jwtDecode(data.token) as DecodedToken
+          const roles = decoded?.authorities || []
+
+          const redirectPath = getDashboardPath(roles)
+          router.push(redirectPath)
+        },
+        onError: (err: any) => {
+          console.error("Login mutation failed:", err)
+        },
       }
-
-      // 1️⃣ Save token
-      if (typeof window !== "undefined") {
-        localStorage.setItem("authToken", res.token)
-        console.log("Token saved:", res.token)
-      }
-
-      // 2️⃣ Decode token to extract roles
-      const decoded: DecodedToken = jwtDecode(res.token)
-      const roles = decoded.authorities || []
-
-      // 3️⃣ Determine correct redirect path
-      const redirectPath = getDashboardPath(roles)
-
-      // 4️⃣ Redirect to the role-based dashboard
-      router.push(redirectPath)
-    } catch (err: any) {
-      setError(err?.message || "Login failed. Please try again.")
-    } finally {
-      setLoading(false)
-    }
+    )
+    
   }
 
   return (
@@ -94,13 +78,7 @@ export function LoginForm({
 
         <Field>
           <FieldLabel htmlFor="username">Username</FieldLabel>
-          <Input
-            id="username"
-            name="username"
-            type="text"
-            placeholder="username"
-            required
-          />
+          <Input id="username" name="username" type="text" placeholder="username" required />
         </Field>
 
         <Field>
@@ -116,15 +94,20 @@ export function LoginForm({
           <Input id="password" name="password" type="password" required />
         </Field>
 
-        {error && (
+        {/* 5. Use the error state from the hook */}
+        {loginMutation.isError && (
           <div className="text-destructive text-sm text-center">
-            {error}
+            {/* Try to get a specific message from the API response */}
+            {(loginMutation.error as any)?.response?.data?.message ||
+              (loginMutation.error as any)?.message ||
+              "Login failed. Please try again."}
           </div>
         )}
 
         <Field>
-          <Button type="submit" disabled={loading}>
-            {loading ? "Signing in..." : "Login"}
+          {/* 6. Use the loading state from the hook */}
+          <Button type="submit" disabled={loginMutation.isPending}>
+            {loginMutation.isPending ? "Signing in..." : "Login"}
           </Button>
         </Field>
 

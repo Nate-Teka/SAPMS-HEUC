@@ -1,40 +1,20 @@
-"use client"
-import MyGrid from '@/components/MyGrid'
-import UserTable from '@/components/UserTable';
-import { Totaluser } from '@/components/TotalUsers';
-import { TotalUsers } from '@/components/totaluserstest';
-import { CreateUserForm } from '@/components/CreateUserDrawer';
+"use client";
+
+import UserTable from "@/components/user-management/Users-table-enterprize";
+
 export default function UserManagementPage() {
   return (
-    <div className="flex flex-col gap-6">
-      {/* ---- Top 4 Cards / Charts ---- */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-primary-foreground p-1 rounded-xl">
-          <TotalUsers/>
-        </div>
-        <div className="bg-primary-foreground p-4 rounded-xl shadow-sm">
-  
-        </div>
-        <div className="bg-primary-foreground p-4 rounded-xl shadow-sm">
-        
-        </div>
-        <div className="bg-primary-foreground p-4 rounded-xl shadow-sm">
-      
-        </div>
-      </div>
+    <div className="flex flex-col p-4 md:p-6 space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-medium tracking-tight">User Management</h1>
+        <p className="text-muted-foreground text-sm">
+          Manage users and their account permissions here.
+        </p>
+      </header>
 
-      {/* ---- Full-Width Table Section ---- */}
-      <div className="bg-primary-foreground p-6 rounded-xl shadow-sm col-span-full overflow-x-auto">
-        {/* Example placeholder for AG Grid or any table */}
-        {/* <div className="ag-theme-alpine w-full" style={{ height: 500 }}>
-          <AgGridReact rowData={rowData} columnDefs={columnDefs} />
-        </div> */}
-
-  {/* User creation form (client component handles its own reload) */}
-
-  {/* Users table */}
-  <UserTable/>
-      </div>
+      <section>
+        <UserTable />
+      </section>
     </div>
   );
 }
