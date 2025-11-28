@@ -35,6 +35,7 @@ export default function DepartmentHomePage() {
   const [assessments, setAssessments] = useState<AssessmentFormItem[]>([]);
   const [isVisible, setIsVisible] = useState(true);
   const [course, setCourse] = useState<Course[]>([]);
+  const dateOnly = new Date().toLocaleDateString("en-CA");
   const removeDiv = (id: number) => {
     setAssessments((prev) => prev.filter((a) => a.id !== id));
   };
@@ -56,6 +57,8 @@ export default function DepartmentHomePage() {
     type: string;
     weight: number;
     maxScore: number;
+    description: string;
+    dueDate: Date;
   };
   const updateAssessment = (
     id: number,
@@ -70,23 +73,10 @@ export default function DepartmentHomePage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const page = (await courseService.getAllCourses(
-          5
-        )) as ApiResponse<Course>;
+        const page = (await courseService.getAllCourses(5)) as ApiResponse<Course>;
         const mappedData = (page.content || []).map((item: Course) => ({
           id: item.id,
           title: item.title,
-          courseCode: item.courseCode,
-          credits: item.credits,
-          description: item.description,
-          programId: item.programId,
-          programName: item.programName,
-          departmentId: item.departmentId,
-          departmentName: item.departmentName,
-          academicSemesterId: item.academicSemesterId,
-          academicSemesterName: item.academicSemesterName,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt,
         }));
         setCourse(mappedData as Course[]);
       } catch (error) {
@@ -95,7 +85,7 @@ export default function DepartmentHomePage() {
     };
     fetchData();
   }, []);
-  useEffect(() => {}, [course]);
+  console.log(course);
   const buttonMove = (moved: boolean) => {
     return moved
       ? "position-absolute"
@@ -106,22 +96,33 @@ export default function DepartmentHomePage() {
     if (container) {
       container.innerHTML = "";
     }
-    if(!decodedToken) {
+    if (!decodedToken) {
       console.error("User not authenticated");
       return;
     }
     setAssessments((prev) => [
       ...prev,
-      { id: generateId(), type: "", weight: 0, maxScore: 0, userId: decodedToken.id, courseId: Number(selectedCourseId), name: "" },
+      {
+        id: generateId(),
+        type: "",
+        weight: 0,
+        maxScore: 0,
+        userId: decodedToken.id,
+        courseId: Number(selectedCourseId),
+        name: "",
+        description: "",
+        dueDate: new Date(),
+      },
     ]);
     setIsVisible(false);
   };
   let counter = 0;
   function generateId() {
-  counter += 1;
-  return Date.now() + counter;
-}
+    counter += 1;
+    return Date.now() + counter;
+  }
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
+  const [description, setDescription] = useState<string>("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,8 +134,10 @@ export default function DepartmentHomePage() {
       return {
         ...a,
         weight: a.weight / 100,
+        courseId: Number(selectedCourseId),
+        description: description,
+        dueDate: dateOnly,
       };
-      
     });
     console.log(payload[0]);
     console.log(selectedCourseId);
@@ -153,10 +156,7 @@ export default function DepartmentHomePage() {
               <h2 className="font-light">Department Head Dahsboard</h2>
             </div>
           </div>
-          <p>
-            Enter and manage modality plans and base assessment
-            structures
-          </p>
+          <p>Enter and manage modality plans and base assessment structures</p>
         </div>
         <div className="p-4">
           <div className="grid grid-rows-[auto_1fr] gap-4">
@@ -195,11 +195,13 @@ export default function DepartmentHomePage() {
             </p>
             <Textarea
               required
+              onChange={(e) => setDescription(e.target.value)}
               className="my-2 "
               placeholder="Enter the learning objectives for this course..."
             />
             <p className="text-gray-300 text-xs">
-              Define what students should be able to achieve upon completion
+              Optional description for the assessment for example: due date of
+              assessment
             </p>
           </div>
         </div>
@@ -269,11 +271,7 @@ export default function DepartmentHomePage() {
                     max={100}
                     value={a.weight}
                     onChange={(e) =>
-                      updateAssessment(
-                        a.id,
-                        "weight",
-                        Number(e.target.value)
-                      )
+                      updateAssessment(a.id, "weight", Number(e.target.value))
                     }
                   />
                   <Input
@@ -282,11 +280,7 @@ export default function DepartmentHomePage() {
                     type="text"
                     value={a.name}
                     onChange={(e) =>
-                      updateAssessment(
-                        a.id,
-                        "name",
-                        String(e.target.value)
-                      )
+                      updateAssessment(a.id, "name", String(e.target.value))
                     }
                   />
                   <Input
@@ -344,4 +338,3 @@ export default function DepartmentHomePage() {
 function UUID(): number {
   throw new Error("Function not implemented.");
 }
-

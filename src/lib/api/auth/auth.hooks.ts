@@ -22,7 +22,7 @@ export const useLogin = () => {
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
       router.push("/dashboard");
     },
-    onError: (error) => {
+    onError: (error:unknown) => {
       console.error("Login failed", error);
     },
   });
