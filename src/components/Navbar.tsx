@@ -15,16 +15,18 @@ import { useTheme } from "next-themes";
 import { SidebarTrigger } from "./ui/sidebar";
 import BreadcrumbNavbar from "./BreadcrumbNavbar";
 import { Separator } from "./ui/separator";
+import { useCurrentUser, useLogout } from "@/lib/api/auth/auth.hooks";
 
 const Navbar = () => {
   const { theme, setTheme } = useTheme();
+  
   return (
     <nav className="p-4 flex items-center justify-between">
       <div className="flex items-center gap-2 h-6">
-  <SidebarTrigger />
-  <Separator orientation="vertical" className="h-4" />
-  <BreadcrumbNavbar />
-</div>
+        <SidebarTrigger />
+        <Separator orientation="vertical" className="h-4" />
+        <BreadcrumbNavbar />
+      </div>
 
       <div className="flex items-center gap-4">
         <DropdownMenu>
@@ -46,31 +48,6 @@ const Navbar = () => {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-
-       {/*  <DropdownMenu>
-          <DropdownMenuTrigger>
-            <Avatar>
-              <AvatarImage src="https://github.com/shadcn.png" />
-              <AvatarFallback>CN</AvatarFallback>
-            </Avatar>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent sideOffset={10}>
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <User className="h-[1.2rem] w-[1.2rem] mr-2" />
-              Profile
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Settings className="h-[1.2rem] w-[1.2rem] mr-2" />
-              Settigns
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive">
-              <LogOut className="h-[1.2rem] w-[1.2rem] mr-2" /> Logout
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        */}
       </div>
     </nav>
   );

@@ -1,0 +1,70 @@
+import apiClient from "../client";
+import API_CONFIG from "../config";
+import {
+  Student,
+  StudentPage,
+  RegisterStudentRequest,
+  UpdateStudentRequest,
+  Department,
+  Program,
+  Section,
+} from "./student.types";
+
+const { STUDENTS, DEPARTMENTS, PROGRAMS, SECTIONS } = API_CONFIG.ENDPOINTS;
+
+export const getStudents = async (
+  page: number,
+  size: number,
+  search: string
+): Promise<StudentPage> => {
+  const response = await apiClient.get(STUDENTS, {
+    params: { page, size, search: search || null },
+  });
+  return response.data;
+};
+
+export const registerStudent = async (
+  data: RegisterStudentRequest
+): Promise<Student> => {
+  const response = await apiClient.post(`${STUDENTS}/register`, data);
+  return response.data;
+};
+
+export const updateStudent = async (
+  id: number,
+  data: UpdateStudentRequest
+): Promise<Student> => {
+  const response = await apiClient.put(`${STUDENTS}/${id}`, data);
+  return response.data;
+};
+
+export const deleteStudent = async (id: number): Promise<void> => {
+  await apiClient.delete(`${STUDENTS}/${id}`);
+};
+
+export const bulkImportStudents = async (file: File): Promise<any> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await apiClient.post(`${STUDENTS}/register/bulk`, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return response.data; 
+};
+
+export const getDepartments = async (): Promise<Department[]> => {
+  const response = await apiClient.get(DEPARTMENTS);
+  return response.data;
+};
+
+export const getPrograms = async (): Promise<Program[]> => {
+  const response = await apiClient.get(PROGRAMS);
+  return response.data;
+};
+
+export const getSections = async (): Promise<Section[]> => {
+  const response = await apiClient.get(SECTIONS);
+  return response.data;
+};

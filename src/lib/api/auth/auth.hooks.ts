@@ -7,7 +7,7 @@ import {
 import { useRouter } from "next/navigation"; 
 import { authApi } from "./auth.api";
 import { tokenService } from "../token.service";
-import { AuthToken, LoginRequest, LoginResponse } from "./auth.types";
+import { AuthProfile, AuthToken, LoginRequest, LoginResponse } from "./auth.types";
 
 export const useLogin = () => {
   const queryClient = useQueryClient();
@@ -15,7 +15,7 @@ export const useLogin = () => {
 
   return useMutation({
     mutationFn: (credentials: LoginRequest) => {
-      return authApi.login(credentials.username, credentials.password);
+      return authApi.login(credentials.email, credentials.password);
     },
     onSuccess: (data: LoginResponse) => {
       tokenService.saveToken(data.token);
@@ -29,15 +29,12 @@ export const useLogin = () => {
 };
 
 export const useCurrentUser = () => {
-  let token: string | null = null;
-  if (typeof window !== "undefined") {
-    token = tokenService.getToken();
-  }
+  const token = typeof window !== "undefined" ? tokenService.getToken() : null;
 
-  return useQuery({
+  return useQuery<AuthProfile>({
     queryKey: ["currentUser"],
     queryFn: () => authApi.getCurrentUser(),
-    enabled: !!token, 
+    enabled: !!token,
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
     retry: false,

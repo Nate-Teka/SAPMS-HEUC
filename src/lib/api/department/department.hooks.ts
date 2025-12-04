@@ -2,26 +2,27 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   createDepartment,
-  getCoursesByDepartment,
-  getProgramsByDepartment,
-  createCourse,
   getDepartments,
   deleteDepartment,
   assignDepartmentHead,
   getUnassignedHeads,
-  Department,
-} from "./department.api";
-import { CreateCourseRequest } from "./department.types";
+  getUnassignedInstructors,
+} from "./department.api"; 
+import { Department, DepartmentRequest } from "./department.types";
+
 
 export const useCreateDepartment = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string }) => createDepartment(data),
+    mutationFn: (data: DepartmentRequest) => createDepartment(data),
     onSuccess: (dept) => {
       toast.success("Department Created", {
         description: `Department "${dept.name}" has been added.`,
       });
       queryClient.invalidateQueries({ queryKey: ["departments"] });
+    },
+    onError: (error: any) => {
+      toast.error(error.response?.data?.message || "Failed to create department.");
     },
   });
 };
@@ -33,23 +34,25 @@ export const useGetDepartments = () => {
   });
 };
 
-
+// This hook is correct
 export const useDeleteDepartment = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => deleteDepartment(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });
+      toast.success("Department deleted.");
     },
   });
 };
 
+// This hook is correct
 export const useAssignDepartmentHead = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ departmentId, userId }: { departmentId: number; userId: number }) =>
       assignDepartmentHead(departmentId, userId),
-    onSuccess: (user) => {
+    onSuccess: (user: any) => { // Use 'any' or your SimpleUser type
       toast.success("Department Head Assigned", {
         description: `${user.firstName} ${user.lastName} is now the head.`,
       });
@@ -63,6 +66,7 @@ export const useAssignDepartmentHead = () => {
   });
 };
 
+// This hook is correct
 export const useGetUnassignedHeads = () => {
   return useQuery({
     queryKey: ["unassigned-heads"],
@@ -70,40 +74,10 @@ export const useGetUnassignedHeads = () => {
   });
 };
 
-
-export const useGetDepartmentCourses = (departmentId: number) => {
+// This hook is correct
+export const useGetUnassignedInstructors = () => {
   return useQuery({
-    queryKey: ["courses", "department", departmentId],
-    queryFn: () => getCoursesByDepartment(departmentId),
-    enabled: !!departmentId, // only depends on departmentId now
-  });
-};
-
-export const useGetDepartmentPrograms = (departmentId: number) => {
-  return useQuery({
-    queryKey: ["programs", "department", departmentId],
-    queryFn: () => getProgramsByDepartment(departmentId),
-    enabled: !!departmentId, // only depends on departmentId now
-  });
-};
-
-export const useCreateCourse = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (courseData: CreateCourseRequest) => createCourse(courseData),
-    onSuccess: (data) => {
-      toast.success("Course Created", {
-        description: `Course "${data.title}" (${data.courseCode}) has been added.`,
-      });
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
-    },
-    onError: (error: any) => {
-      const errorMsg =
-        error.response?.data?.message || "An unknown error occurred.";
-      toast.error("Failed to Create Course", {
-        description: errorMsg,
-      });
-    },
+    queryKey: ["unassigned-instructors"],
+    queryFn: getUnassignedInstructors,
   });
 };

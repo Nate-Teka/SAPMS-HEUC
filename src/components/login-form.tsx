@@ -16,6 +16,7 @@ const getDashboardPath = (roles: string[]): string => {
   if (roles.includes("REGISTRAR")) return "/registrar"
   return "/dashboard"
 }
+
 interface DecodedToken {
   authorities?: string[]
   email?: string
@@ -36,14 +37,13 @@ export function LoginForm({
     e.preventDefault()
 
     const formData = new FormData(e.currentTarget)
-    const username = (formData.get("username") || "").toString()
+    const email = (formData.get("email") || "").toString()
     const password = (formData.get("password") || "").toString()
 
     loginMutation.mutate(
-      { username, password },
+      { email, password }, // 👈 send email to backend
       {
         onSuccess: (data) => {
-          
           if (typeof window !== "undefined") {
             localStorage.setItem("authToken", data.token)
           }
@@ -59,7 +59,6 @@ export function LoginForm({
         },
       }
     )
-    
   }
 
   return (
@@ -72,15 +71,23 @@ export function LoginForm({
         <div className="flex flex-col items-center gap-1 text-center">
           <h1 className="text-2xl font-bold">Login to your account</h1>
           <p className="text-muted-foreground text-sm text-balance">
-            Enter your username and password to access your dashboard.
+            Enter your email and password to access your dashboard.
           </p>
         </div>
 
+        {/* Email field */}
         <Field>
-          <FieldLabel htmlFor="username">Username</FieldLabel>
-          <Input id="username" name="username" type="text" placeholder="username" required />
+          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="you@example.com"
+            required
+          />
         </Field>
 
+        {/* Password field */}
         <Field>
           <div className="flex items-center">
             <FieldLabel htmlFor="password">Password</FieldLabel>
@@ -94,23 +101,23 @@ export function LoginForm({
           <Input id="password" name="password" type="password" required />
         </Field>
 
-        {/* 5. Use the error state from the hook */}
+        {/* Error message */}
         {loginMutation.isError && (
           <div className="text-destructive text-sm text-center">
-            {/* Try to get a specific message from the API response */}
             {(loginMutation.error as any)?.response?.data?.message ||
               (loginMutation.error as any)?.message ||
               "Login failed. Please try again."}
           </div>
         )}
 
+        {/* Submit button */}
         <Field>
-          {/* 6. Use the loading state from the hook */}
           <Button type="submit" disabled={loginMutation.isPending}>
             {loginMutation.isPending ? "Signing in..." : "Login"}
           </Button>
         </Field>
 
+        {/* Activate account link */}
         <div className="text-center text-sm">
           New user?{" "}
           <a

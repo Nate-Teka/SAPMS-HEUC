@@ -1,7 +1,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Course } from "@/lib/api/department/department.types"
+import { Course } from "@/lib/api/course/course.types"
 import { Button } from "@/components/ui/button"
 import { ArrowUpDown, MoreHorizontal } from "lucide-react"
 import {
@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Badge } from "@/components/ui/badge"
 
 export const columns: ColumnDef<Course>[] = [
   {
@@ -42,11 +43,71 @@ export const columns: ColumnDef<Course>[] = [
     accessorKey: "yearLevel",
     header: "Year",
   },
+  
+  // --- CATEGORY COLUMN ---
+  {
+    accessorKey: "category",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Category
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      )
+    },
+    cell: ({ row }) => {
+      const category = row.getValue("category") as string
+      
+      let variant: "primary" | "secondary" | "outline" = "secondary"
+      if (category === "MAJOR") variant = "primary"
+      if (category === "SUPPORTIVE") variant = "outline"
+      
+      return <Badge variant={variant}>{category}</Badge>
+    },
+  },
+  
   {
     accessorKey: "programName",
-    header: "Program",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Program
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      )
+    },
     cell: ({ row }) => row.getValue("programName") || "N/A",
   },
+
+  // --- UPDATED PREREQUISITES COLUMN ---
+  {
+    id: "prerequisites", // Use 'id' since it's computed
+    accessorFn: (row) => row.prerequisites
+      .map((p) => `${p.prerequisiteCourseCode} (${p.prerequisiteCourseTitle})`) // Map to code + title
+      .join(", "), // Join for display
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Prerequisites
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      )
+    },
+    cell: ({ row }) => {
+      const prereqs = row.getValue("prerequisites") as string;
+      return prereqs || "N/A";
+    },
+  },
+
   {
     id: "actions",
     cell: ({ row }) => {

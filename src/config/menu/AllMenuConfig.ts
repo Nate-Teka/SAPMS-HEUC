@@ -41,6 +41,13 @@ export const systemAdminMenuItems = [
       { title: "Manage Departments", url: "/admin/departments" },       // List, edit, delete departments
     ],
   },
+    {
+    title: "Program Management",
+    icon: "Briefcase", 
+    items: [
+      { title: "Manage Programs", url: "/admin/programs" },
+    ],
+  },
   {
     title: "Security",
     icon: "Shield",
@@ -80,11 +87,18 @@ export const registrarMenuItems = [
     ],
   },
   {
+    title: "Section Management",
+    icon: "Layers", // For "offerings"
+    items: [
+      { title: "Section Roster", url: "/registrar/sections" }, // View/add/edit students
+    ],
+  },
+  {
     title: "Academic Scheduling",
     icon: "Layers", // For "offerings"
     items: [
       { title: "Course Schedule", url: "/registrar/schedule" }, // View all created CourseOfferings
-      { title: "Import Schedule", url: "/registrar/schedule/import" }, // UI for API: POST /api/course-offerings/import
+      { title: "Academic Semester", url: "/registrar/semesters" }, // UI for API: POST /api/course-offerings/import
     ],
   },
 ];
@@ -97,6 +111,7 @@ export const instructorMenuItems = [
     title: "Course Management",
     icon: "BookOpen", // Matches your file tree
     items: [
+      
       { title: "My Courses", url: "/instructor/courses" }, // Page to list their assigned classes
       { title: "My Gradebooks", url: "/instructor/gradebook" }, // Page for API: GET /api/gradebook/offering/{id}
       { title: "Manage Assessments", url: "/instructor/assessments" }, // UI for API: POST /api/assessments
@@ -126,15 +141,17 @@ export const departmentHeadMenuItems = [
     title: "Course Management",
     icon: "BookOpen",
     items: [
-      { title: "Manage Courses", url: "/department-head/course-management" }, // Matches your file tree
-      { title: "Manage Assessments", url: "/department-head/assessments" }, // UI for POST /api/assessments (to set isBase: true)
-    ],
+      { title: "Manage Programs", url: "/department-head/programs" },
+    { title: "Manage Courses", url: "/department-head/course-management" }, 
+    { title: "Manage Assessments", url: "/department-head/assessments" },
+    { title: "Course Offering", url: "/department-head/course-offering" }, 
+   ],
   },
   {
     title: "Faculty",
     icon: "Users",
     items: [
-      { title: "View Instructors", url: "/department-head/instructors" },
+      { title: "Instructors", url: "/department-head/faculty" },
     ],
   },
   {

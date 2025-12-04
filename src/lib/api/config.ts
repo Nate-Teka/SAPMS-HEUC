@@ -19,6 +19,7 @@ const API_CONFIG = {
     SCORES: "/api/scores",
     PERFORMANCE: "/api/performance",
     STUDENTS: "/api/students",
+    SECTIONS: "/api/sections",
     USERS: "/api/users",
   },
 

@@ -1,0 +1,38 @@
+import {useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { instructorApi } from "./instructor.api";
+import { toast } from "sonner";
+
+export const useGetInstructorsByDepartment = (departmentId: number) => {
+  return useQuery({
+    queryKey: ["instructors", "department", departmentId],
+    queryFn: () => instructorApi.getInstructorsByDepartment(departmentId),
+    enabled: !!departmentId,
+  });
+};
+
+export const useGetUnassignedInstructors = () => {
+  return useQuery({
+    queryKey: ["instructors", "unassigned"],
+    queryFn: instructorApi.getUnassignedInstructors,
+  });
+};
+
+export const useAssignStaff = (onSuccess?: () => void) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: instructorApi.assignStaffToDepartment,
+    onSuccess: (data) => {
+      // Refetch both lists
+      queryClient.invalidateQueries({ queryKey: ["instructors"] });
+      toast.success("Staff Assigned", {
+        description: `${data.firstName} ${data.lastName} has been assigned to the department.`,
+      });
+      onSuccess?.();
+    },
+    onError: (error: any) => {
+      toast.error("Assignment Failed", {
+        description: error.response?.data?.message || "An unknown error occurred.",
+      });
+    },
+  });
+};

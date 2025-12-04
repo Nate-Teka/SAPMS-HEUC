@@ -1,3 +1,6 @@
+// src/lib/api/auth/auth.types.ts
+
+// This is the list of roles you provided
 export type UserRole =
   | "SYSTEM_ADMIN"
   | "PRESIDENT"
@@ -7,28 +10,35 @@ export type UserRole =
   | "DEPARTMENT_HEAD"
   | "PROGRAM_OFFICER";
 
+export interface AuthProfile {
+  firstName: string;
+  middleName?: string; // Optional if it might be null
+  lastName: string;
+  username: string;
+  email: string;
+  phoneNumber?: string; // Optional if it might be null
+  avatarUrl?: string;   // Optional if it might be null
+  roles: UserRole[];
+  departmentId?: number | null;
+  departmentName?: string | null;
+}
+
+// The rest of your types remain the same
 export interface AuthToken {
   sub: string;
   authorities: string[];
   exp?: number;
   iat?: number;
-  departmentId?: number; 
+  departmentId?: number;
 }
 
 export interface LoginRequest {
-  username: string;
+  email: string;
   password: string;
 }
 
 export interface LoginResponse {
   token: string;
-}
-
-export interface AuthProfile {
-  fullName?: string;
-  username?: string;
-  email?: string;
-  avatarUrl?: string;
 }
 
 export interface CompleteProfileRequest {

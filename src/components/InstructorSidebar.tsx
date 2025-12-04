@@ -11,7 +11,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { instructorMenuItems } from "@/config/menu/adminMenuConfig";
+import { instructorMenuItems } from "@/config/menu/AllMenuConfig";
 import { NavMain } from "./nav-main";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
