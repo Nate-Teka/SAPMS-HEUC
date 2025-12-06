@@ -12,6 +12,11 @@ export const programApi = {
     return response.data;
   },
 
+  getMyDepartmentPrograms: async (): Promise<Program[]> => {
+    const response = await apiClient.get<Program[]>(`${API_CONFIG.ENDPOINTS.PROGRAMS}/my-department`);
+    return response.data;
+  },
+
   // GET /api/programs/{id}
   getProgramById: async (id: number): Promise<Program> => {
     const response = await apiClient.get<Program>(`${PROGRAMS}/${id}`);

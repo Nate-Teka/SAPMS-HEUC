@@ -2,13 +2,13 @@ import apiClient from "../client";
 import API_CONFIG from "../config";
 import {
   CourseOfferingRequest,
-  CourseOfferingResponse
+  CourseOfferingResponse,
+  UpdateScheduleRequest,
 } from "./courseOffering.types";
 
 const { COURSE_OFFERINGS } = API_CONFIG.ENDPOINTS;
 
 export const courseOfferingApi = {
-  // GET /api/course-offerings/by-semester/{semesterId}
   getOfferingsBySemester: async (
   semesterId: number
 ): Promise<CourseOfferingResponse[]> => {
@@ -18,13 +18,22 @@ export const courseOfferingApi = {
   return response.data;
 },
 
-
-  // POST /api/course-offerings
   createOffering: async (
     data: CourseOfferingRequest
   ): Promise<CourseOfferingResponse> => {
     const response = await apiClient.post<CourseOfferingResponse>(
       COURSE_OFFERINGS,
+      data
+    );
+    return response.data;
+  },
+
+  updateSchedule: async (
+    offeringId: number,
+    data: UpdateScheduleRequest
+  ): Promise<CourseOfferingResponse> => {
+    const response = await apiClient.put<CourseOfferingResponse>(
+      `${COURSE_OFFERINGS}/${offeringId}/schedule`,
       data
     );
     return response.data;

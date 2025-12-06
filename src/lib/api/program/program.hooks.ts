@@ -3,7 +3,6 @@ import { programApi } from "./program.api";
 import { ProgramRequest } from "./program.types";
 import { toast } from "sonner";
 
-// Hook to get all programs (matches your useGetDepartments)
 export const useGetPrograms = () => {
   return useQuery({
     queryKey: ["programs"],
@@ -11,7 +10,13 @@ export const useGetPrograms = () => {
   });
 };
 
-// Hook to get programs for a specific department
+export const useGetMyDepartmentPrograms = () => {
+  return useQuery({
+    queryKey: ["my-programs"],
+    queryFn: programApi.getMyDepartmentPrograms,
+  });
+};
+
 export const useGetDepartmentPrograms = (departmentId: number) => {
   return useQuery({
     queryKey: ["programs", "department", departmentId],
@@ -20,19 +25,18 @@ export const useGetDepartmentPrograms = (departmentId: number) => {
   });
 };
 
-// Hook to create a new program (matches your useCreateDepartment)
-export const useCreateProgram = (onSuccess?: () => void) => {
+export const useCreateProgram = (options?: { onSuccess?: () => void }) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: programApi.createProgram,
-    onSuccess: (data) => { // <-- This is the corrected line
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
-      // Also refetch departments, in case your dept page shows program counts
-      queryClient.invalidateQueries({ queryKey: ["departments"] }); 
+      queryClient.invalidateQueries({ queryKey: ["my-programs"] });
+
       toast.success("Program Created", {
-         description: `Program "${data.name}" has been successfully created.`
+        description: `Program "${data.name}" has been successfully created.`,
       });
-      onSuccess?.();
+      options?.onSuccess?.();
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || "Failed to create program.");
@@ -40,7 +44,6 @@ export const useCreateProgram = (onSuccess?: () => void) => {
   });
 };
 
-// Hook to update an existing program
 export const useUpdateProgram = (onSuccess?: () => void) => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -48,7 +51,7 @@ export const useUpdateProgram = (onSuccess?: () => void) => {
       programApi.updateProgram(id, data),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
-      queryClient.setQueryData(["programs", data.id], data); // Instantly update
+      queryClient.setQueryData(["programs", data.id], data);
       toast.success("Program updated successfully!");
       onSuccess?.();
     },
@@ -58,14 +61,17 @@ export const useUpdateProgram = (onSuccess?: () => void) => {
   });
 };
 
-// Hook to delete a program
 export const useDeleteProgram = (onSuccess?: () => void) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: programApi.deleteProgram,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-programs"] });
       queryClient.invalidateQueries({ queryKey: ["programs"] });
-      toast.success("Program deleted successfully!");
+
+      toast.success("Program Deleted", {
+        description: "The program has been archived.",
+      });
       onSuccess?.();
     },
     onError: (error: any) => {

@@ -19,7 +19,9 @@ import {
   ServerCog,
   Bell,
   ShieldCheck,
-} from "lucide-react"
+  CalendarCheck,
+}
+  from "lucide-react"
 
 // System Admin Menu Items (UPDATED)
 export const systemAdminMenuItems = [
@@ -161,6 +163,31 @@ export const departmentHeadMenuItems = [
     icon: "ChartBar",
     items: [
       { title: "Student Performance", url: "/department-head/reports/performance" },
+    ],
+  },
+];
+
+export const programOfficerMenuItems = [
+  { title: "Dashboard", icon: "LayoutDashboard", url: "/program-officer" },
+  {
+    title: "Scheduling",
+    icon: "CalendarCheck",
+    items: [
+      { title: "Schedule Manager", url: "/program-officer/scheduler" }, 
+    ],
+  },
+  {
+    title: "Curriculum",
+    icon: "BookOpen",
+    items: [
+      { title: "Course Catalog", url: "/program-officer/courses" },
+    ],
+  },
+  {
+    title: "Reporting",
+    icon: "FileText",
+    items: [
+      { title: "Schedule Conflicts", url: "/program-officer/reports/conflicts" },
     ],
   },
 ];

@@ -38,3 +38,8 @@ export interface CourseOfferingResponse {
   sectionName: string;
   createdAt: string;
 }
+
+export interface UpdateScheduleRequest {
+  status: string;
+  scheduleSlots: ScheduleSlot[];
+}

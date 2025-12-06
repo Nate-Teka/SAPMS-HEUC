@@ -1,9 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { courseOfferingApi } from "./courseOffering.api";
-import { CourseOfferingRequest } from "./courseOffering.types";
+import { CourseOfferingRequest, UpdateScheduleRequest } from "./courseOffering.types";
 
-// Hook to GET the table data
+const getErrorMessage = (error: any) => {
+  if (typeof error.response?.data === "string") {
+    return error.response.data;
+  }
+  if (error.response?.data?.message) {
+    return error.response.data.message;
+  }
+  return "An unexpected error occurred.";
+};
+
 export const useGetOfferingsBySemester = (semesterId: number) => {
   return useQuery({
     queryKey: ["courseOfferings", "semester", semesterId],
@@ -12,14 +21,12 @@ export const useGetOfferingsBySemester = (semesterId: number) => {
   });
 };
 
-// Hook to POST the new offering
 export const useCreateCourseOffering = (onSuccess?: () => void) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: CourseOfferingRequest) =>
       courseOfferingApi.createOffering(data),
     onSuccess: (data) => {
-      // Invalidate all offerings queries
       queryClient.invalidateQueries({ queryKey: ["courseOfferings"] });
       toast.success("Course Offering Created", {
         description: `Course "${data.courseTitle}" has been scheduled.`,
@@ -28,7 +35,25 @@ export const useCreateCourseOffering = (onSuccess?: () => void) => {
     },
     onError: (error: any) => {
       toast.error("Failed to create offering", {
-        description: error.response?.data?.message || "An unknown error occurred.",
+        description: getErrorMessage(error),
+      });
+    },
+  });
+};
+
+export const useUpdateSchedule = (onSuccess?: () => void) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateScheduleRequest }) =>
+      courseOfferingApi.updateSchedule(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["offerings"] });
+      toast.success("Schedule Updated");
+      onSuccess?.();
+    },
+    onError: (error: any) => {
+      toast.error("Update Failed", {
+        description: getErrorMessage(error),
       });
     },
   });

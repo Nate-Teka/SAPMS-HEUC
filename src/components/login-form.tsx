@@ -14,6 +14,7 @@ const getDashboardPath = (roles: string[]): string => {
   if (roles.includes("INSTRUCTOR")) return "/instructor"
   if (roles.includes("STUDENT")) return "/student"
   if (roles.includes("REGISTRAR")) return "/registrar"
+  if (roles.includes("PROGRAM_OFFICER")) return "/program-officer"
   return "/dashboard"
 }
 
