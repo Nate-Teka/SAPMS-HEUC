@@ -23,6 +23,31 @@ export interface ApiUser {
   errorMessage: string | null;
   deleted: boolean;
 }
+export interface  Course{
+  id: number;                     
+  title: string;                  
+  courseCode: string;            
+  credits: number;                
+  description: string;            
+  programId: number;             
+  programName: string;                 
+  departmentId: string;             
+  departmentName: string;               
+  academicSemesterId: number;   
+  academicSemesterName: number;          
+  createdAt: boolean;            
+  updatedAt: string;           
+}
+export interface Assessment{
+  userId: number;
+  courseId: number;
+  name: string;
+  type: string;
+  maxScore: number;
+  weight: number;
+  dueDate: string;
+  description: string;
+}
 
 // Generic paginated response from backend
 export interface ApiResponse<T> {

@@ -1,4 +1,10 @@
-import type { ApiUser, ApiResponse, UpdateUserPrivilegesRequest } from '@/types'; // Import backend types
+import type {
+  ApiUser,
+  ApiResponse,
+  Course,
+  Assessment,
+  UpdateUserPrivilegesRequest,
+} from "@/types"; // Import backend types
 
 // Generic Page type for paginated API responses
 export interface Page<T> {
@@ -11,7 +17,7 @@ export interface Page<T> {
 
 // API Base URL (configurable via .env)
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
 // -----------------------------------------------------------------------------
 // 🔧 API CLIENT
@@ -28,13 +34,11 @@ class ApiClient {
     options: RequestInit = {}
   ): Promise<T> {
     const token =
-      typeof window !== 'undefined'
-        ? localStorage.getItem('authToken')
-        : null;
+      typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
 
     const config: RequestInit = {
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         ...(token && { Authorization: `Bearer ${token}` }),
         ...options.headers,
       },
@@ -47,10 +51,10 @@ class ApiClient {
       // Try to extract backend error message
       const errorData = await response
         .json()
-        .catch(() => ({ message: 'An unknown error occurred' }));
+        .catch(() => ({ message: "An unknown error occurred" }));
       throw new Error(
         `API request failed: ${response.status} ${response.statusText} - ${
-          errorData.message || ''
+          errorData.message || ""
         }`
       );
     }
@@ -65,25 +69,25 @@ class ApiClient {
 
   // HTTP Methods
   async get<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: 'GET' });
+    return this.request<T>(endpoint, { method: "GET" });
   }
 
   async post<T>(endpoint: string, data?: unknown): Promise<T> {
     return this.request<T>(endpoint, {
-      method: 'POST',
+      method: "POST",
       body: data ? JSON.stringify(data) : undefined,
     });
   }
 
   async put<T>(endpoint: string, data?: unknown): Promise<T> {
     return this.request<T>(endpoint, {
-      method: 'PUT',
+      method: "PUT",
       body: data ? JSON.stringify(data) : undefined,
     });
   }
 
   async delete<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: 'DELETE' });
+    return this.request<T>(endpoint, { method: "DELETE" });
   }
 }
 
@@ -91,18 +95,54 @@ class ApiClient {
 export const apiClient = new ApiClient(API_BASE_URL);
 
 // -----------------------------------------------------------------------------
+// 📋 ASSESSMENT SERVICE
+// -----------------------------------------------------------------------------
+export const assessmentService = {
+  getMyAssessments: () =>
+    apiClient.get<ApiResponse<Assessment>>("/assessments/my-assessments"),
+  getMyStudentsAssessments: (courseId: number) =>
+    apiClient.get<ApiResponse<Assessment>>(
+      `/assessments/by-course/${courseId}`,
+    ),
+  deleteAssessment: (id: number) =>
+    apiClient.delete<void>(`/assessments/${id}`),
+  createAssessment: (assessmentData: unknown) =>
+    apiClient.post<Assessment>("/assessments", assessmentData),
+  updateAssessment: (id: number, userData: unknown) =>
+    apiClient.put<Assessment>(`/assessments/${id}`, userData),
+  getAllAssessmentsForCourse: (id: number) =>
+    apiClient.delete<Assessment>(`/assessments/${id}`),
+};
+
+// -----------------------------------------------------------------------------
 // 👥 USER SERVICE
 // -----------------------------------------------------------------------------
 export const userService = {
-  getAllUsers: () => apiClient.get<ApiResponse<ApiUser>>('/users/all-users'),
+  getAllStudents: (roleName: string) =>
+    apiClient.get<ApiResponse<ApiUser>>(`/users/all-students/${roleName}`),
+  getAllUsers: () => apiClient.get<ApiResponse<ApiUser>>("/users/all-users"),
   getUserById: (id: number) => apiClient.get<ApiUser>(`/users/${id}`),
   createUser: (userData: unknown) =>
-    apiClient.post<ApiUser>('/users/create', userData),
+    apiClient.post<ApiUser>("/users/create", userData),
   updateUser: (id: number, userData: unknown) =>
     apiClient.put<ApiUser>(`/users/${id}`, userData),
   updateUserPrivileges: (id: number, data: UpdateUserPrivilegesRequest) =>
     apiClient.put<ApiUser>(`/users/${id}/privileges`, data),
   deleteUser: (id: number) => apiClient.delete<void>(`/users/${id}`),
+};
+
+// -----------------------------------------------------------------------------
+// 📚 Course service
+// -----------------------------------------------------------------------------
+export const courseService = {
+  getAllCourses: (id: number) =>
+    apiClient.post<ApiResponse<Course>>(`/courses/by-department/${id}`),
+  getCourseById: (id: number) => apiClient.get<Course>(`/courses/${id}`),
+  createCourse: (courseData: unknown) =>
+    apiClient.post<Course>("/courses", courseData),
+  updateCourse: (id: number, courseData: unknown) =>
+    apiClient.put<Course>(`/courses/${id}`, courseData),
+  deleteCourse: (id: number) => apiClient.delete<void>(`/courses/${id}`),
 };
 
 // -----------------------------------------------------------------------------
@@ -132,9 +172,9 @@ export interface CompleteProfileRequest {
 
 export const authService = {
   login: (credentials: { username: string; password: string }) =>
-    apiClient.post<LoginResponse>('/auth/login', credentials),
+    apiClient.post<LoginResponse>("/auth/login", credentials),
 
-  getProfile: () => apiClient.get<AuthProfile>('/auth/me'),
+  getProfile: () => apiClient.get<AuthProfile>("/auth/me"),
 
   // Send code to user's email
   requestCode: (email: string) =>
@@ -145,13 +185,12 @@ export const authService = {
   // Verify code
   verifyCode: (email: string, code: string) =>
     apiClient.post<string>(
-      `/auth/verify-code?email=${encodeURIComponent(email)}&code=${encodeURIComponent(
-        code
-      )}`
+      `/auth/verify-code?email=${encodeURIComponent(
+        email
+      )}&code=${encodeURIComponent(code)}`
     ),
 
   // Complete profile (returns token)
   completeProfile: (data: CompleteProfileRequest) =>
-    apiClient.post<LoginResponse>('/auth/complete-profile', data),
+    apiClient.post<LoginResponse>("/auth/complete-profile", data),
 };
-

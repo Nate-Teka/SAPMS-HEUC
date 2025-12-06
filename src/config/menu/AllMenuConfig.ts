@@ -115,6 +115,8 @@ export const instructorMenuItems = [
       { title: "My Courses", url: "/instructor/courses" }, // Page to list their assigned classes
       { title: "My Gradebooks", url: "/instructor/gradebook" }, // Page for API: GET /api/gradebook/offering/{id}
       { title: "Manage Assessments", url: "/instructor/assessments" }, // UI for API: POST /api/assessments
+      { title: "Modality builder", url: "/instructor/modality-builder" },
+      { title: "Assessment score", url: "/instructor/assessment-score" },
     ],
   },
 ];
