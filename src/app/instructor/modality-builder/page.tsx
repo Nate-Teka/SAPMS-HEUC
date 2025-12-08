@@ -73,7 +73,7 @@ export default function DepartmentHomePage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const page = (await courseService.getAllCourses(5)) as ApiResponse<Course>;
+        const page = (await courseService.getAllCourses(10)) as ApiResponse<Course>;
         const mappedData = (page.content || []).map((item: Course) => ({
           id: item.id,
           title: item.title,

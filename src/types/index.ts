@@ -23,22 +23,63 @@ export interface ApiUser {
   errorMessage: string | null;
   deleted: boolean;
 }
-export interface  Course{
-  id: number;                     
-  title: string;                  
-  courseCode: string;            
-  credits: number;                
-  description: string;            
-  programId: number;             
-  programName: string;                 
-  departmentId: string;             
-  departmentName: string;               
-  academicSemesterId: number;   
-  academicSemesterName: number;          
-  createdAt: boolean;            
-  updatedAt: string;           
+export interface Course {
+  id: number;
+  title: string;
+  courseCode: string;
+  credits: number;
+  description: string;
+  programId: number;
+  programName: string;
+  departmentId: string;
+  departmentName: string;
+  academicSemesterId: number;
+  academicSemesterName: number;
+  createdAt: boolean;
+  updatedAt: string;
 }
-export interface Assessment{
+export interface Score {
+  id: number;
+  enrollmentId: number;
+  assessmentId: number;
+  scoreValue: number;
+  recordedByUsername: string;
+  recordedDate: string;
+  originalScoreValue: number;
+  overriden: boolean;
+}
+export interface StudentData {
+  id: number;
+  enrollmentId: number;
+  assessmentId: number;
+  scoreValue: number;
+  recordedByUsername: string;
+  recordedDate: string;
+  originalScoreValue: number;
+  overriden: boolean;
+}
+
+export interface AssessmentScore {
+  id: number;
+  enrollmentId: number;
+  assessmentId: number;
+  scoreValue: number;
+  scoreId: number;
+  studentId: number;
+  studentFullName: string;
+  assessmentName: string;  
+  overriden: boolean;
+}
+
+export interface Sections {
+  id: number;
+  name: string;
+  yearLevel: number;
+  programId: number;
+  programName: string;
+}
+
+export interface Assessment {
   userId: number;
   courseId: number;
   name: string;
@@ -117,5 +158,5 @@ export interface UpdateUserRequest {
 }
 
 export interface UpdateUserPrivilegesRequest {
-  roleIds: string[]; 
+  roleIds: string[];
 }

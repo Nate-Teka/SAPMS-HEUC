@@ -4,6 +4,9 @@ import type {
   Course,
   Assessment,
   UpdateUserPrivilegesRequest,
+  Score,
+  Sections,
+  AssessmentScore,
 } from "@/types"; // Import backend types
 
 // Generic Page type for paginated API responses
@@ -69,7 +72,7 @@ class ApiClient {
 
   // HTTP Methods
   async get<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: "GET" });
+    return this.request<T>(endpoint, { method: "GET", });
   }
 
   async post<T>(endpoint: string, data?: unknown): Promise<T> {
@@ -137,6 +140,8 @@ export const userService = {
 export const courseService = {
   getAllCourses: (id: number) =>
     apiClient.post<ApiResponse<Course>>(`/courses/by-department/${id}`),
+  getCoursesForCurrentInstructor: () =>
+    apiClient.get<ApiResponse<Course>>(`/courses/by-instructor/`),
   getCourseById: (id: number) => apiClient.get<Course>(`/courses/${id}`),
   createCourse: (courseData: unknown) =>
     apiClient.post<Course>("/courses", courseData),
@@ -144,6 +149,30 @@ export const courseService = {
     apiClient.put<Course>(`/courses/${id}`, courseData),
   deleteCourse: (id: number) => apiClient.delete<void>(`/courses/${id}`),
 };
+
+// -----------------------------------------------------------------------------
+// 📚 Score service
+// -----------------------------------------------------------------------------
+export const scoreService = {
+  getScores: (courseTitle: string, sectionId: number)=>
+    apiClient.get<ApiResponse<Score>>(`/scores/my-student-scores/${sectionId}/${courseTitle}`), 
+}
+
+
+// -----------------------------------------------------------------------------
+// 📚 Section service
+// -----------------------------------------------------------------------------
+export const sectionsService = {
+  getSections: ()=>
+    apiClient.get<ApiResponse<Sections>>(`/sections/all`), 
+}
+export const assessmentScoreService = {
+  getScores: (sectionId: number, courseTitle: string)=>
+    apiClient.get<ApiResponse<AssessmentScore>>(`/scores/my-student-scores/${sectionId}/${courseTitle}`),
+  postScores: (payload: unknown)=>
+    apiClient.post<ApiResponse<AssessmentScore>>(`/scores`, payload),
+}
+
 
 // -----------------------------------------------------------------------------
 // 🔐 AUTH SERVICE
