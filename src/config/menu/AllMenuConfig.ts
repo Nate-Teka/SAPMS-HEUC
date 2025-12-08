@@ -177,10 +177,10 @@ export const programOfficerMenuItems = [
     ],
   },
   {
-    title: "Curriculum",
+    title: "Room Management",
     icon: "BookOpen",
     items: [
-      { title: "Course Catalog", url: "/program-officer/courses" },
+      { title: "Rooms", url: "/program-officer/room-management" },
     ],
   },
   {

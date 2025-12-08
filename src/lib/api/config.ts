@@ -21,6 +21,7 @@ const API_CONFIG = {
     STUDENTS: "/api/students",
     SECTIONS: "/api/sections",
     USERS: "/api/users",
+    ROOMS: "/api/rooms",
   },
 
   HEADERS: {

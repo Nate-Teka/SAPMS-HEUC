@@ -12,7 +12,7 @@ import {
 } from "@/lib/api/section/section.hooks";
 import { SectionResponse } from "@/lib/api/section/section.types";
 import { useGetPrograms } from "@/lib/api/student/student.hooks";
-import { useGetDepartments } from "@/lib/api/department/department.hooks"; // Ensure this exists
+import { useGetDepartments } from "@/lib/api/department/department.hooks";
 
 import {
   Dialog,
@@ -31,6 +31,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -41,6 +48,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   Form,
   FormControl,
   FormField,
@@ -48,8 +63,22 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { PlusCircle, Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { 
+    Plus, 
+    Loader2, 
+    Search, 
+    LayoutGrid, 
+    Building2, 
+    BookOpen,
+    Users,
+    Trash2,
+    Edit,
+    Filter
+} from "lucide-react";
 import { BulkEnrollDialog } from "@/components/features/registrar/BulckEnrollDialog";
+import { Toaster } from "sonner";
 
 const sectionSchema = z.object({
   name: z.string().min(2, "Section name is required"),
@@ -65,10 +94,11 @@ export default function SectionsPage() {
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const [editingSection, setEditingSection] = React.useState<SectionResponse | null>(null);
   
-  // --- NEW: Context State ---
-  const [selectedDeptId, setSelectedDeptId] = React.useState<number | null>(null);
+  // Filter States
+  const [selectedDeptId, setSelectedDeptId] = React.useState<string>("ALL");
+  const [searchTerm, setSearchTerm] = React.useState("");
 
-  // --- Data Fetching ---
+  // Data Fetching
   const { data: sections = [], isLoading } = useGetSections();
   const { data: programs = [] } = useGetPrograms();
   const { data: departments = [], isLoading: loadingDepts } = useGetDepartments();
@@ -87,15 +117,35 @@ export default function SectionsPage() {
     },
   });
 
-  // --- NEW: Filter Programs based on selected Dept ---
-  const filteredPrograms = React.useMemo(() => {
-    if (!selectedDeptId) return [];
-    return programs.filter((p: any) => p.departmentId === selectedDeptId);
-  }, [selectedDeptId, programs]);
+  // Derived Metrics
+  const metrics = React.useMemo(() => {
+      const totalCapacity = sections.reduce((acc, curr) => acc + curr.capacity, 0);
+      return { total: sections.length, capacity: totalCapacity };
+  }, [sections]);
+
+  // Filter Logic
+  const filteredSections = React.useMemo(() => {
+    return sections.filter(section => {
+        const matchesSearch = 
+            section.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+            section.programName.toLowerCase().includes(searchTerm.toLowerCase());
+        
+        // Note: For real dept filtering, we need to map deptId from the section data 
+        // OR filter by string name if backend sends it. 
+        // Assuming backend sends `departmentName`:
+        const matchesDept = selectedDeptId === "ALL" 
+            ? true 
+            : section.departmentName === departments.find((d: any) => d.id.toString() === selectedDeptId)?.name;
+
+        return matchesSearch && matchesDept;
+    });
+  }, [sections, searchTerm, selectedDeptId, departments]);
+
+  // Programs for Modal Dropdown (Filtered by selected Dept inside modal logic)
+  // We handle this dynamically in the form render or keep simple list
 
   const openCreateModal = () => {
     setEditingSection(null);
-    setSelectedDeptId(null); // Reset dept filter
     form.reset({
       name: "",
       yearLevel: 1,
@@ -107,13 +157,6 @@ export default function SectionsPage() {
 
   const openEditModal = (section: SectionResponse) => {
     setEditingSection(section);
-    
-    // Find the department of the current program to auto-select it
-    const program = programs.find(p => p.id === section.programId);
-    if (program) {
-        setSelectedDeptId(program.departmentId);
-    }
-    
     form.reset({
       name: section.name,
       yearLevel: section.yearLevel,
@@ -150,54 +193,156 @@ export default function SectionsPage() {
   };
 
   return (
-    <div className="container mx-auto py-10 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Section Management</h1>
-          <p className="text-muted-foreground">Create and maintain sections for each program/year level.</p>
+    <div className="flex flex-col p-6 space-y-6 animate-in fade-in duration-500">
+      <Toaster position="top-center" richColors />
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Section Management</h1>
+          <p className="text-sm text-muted-foreground">Manage student groups, capacities, and program assignments.</p>
         </div>
-        <Button onClick={openCreateModal}>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Section
+        <Button onClick={openCreateModal} className="h-9 gap-2">
+          <Plus className="h-4 w-4" /> Add Section
         </Button>
       </div>
 
-      {isLoading ? (
-        <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>
-      ) : (
-        <div className="rounded-md border">
-          <table className="w-full border-collapse">
-            <thead className="bg-muted/50 text-left">
-              <tr>
-                <th className="px-4 py-2">Name</th>
-                <th className="px-4 py-2">Program</th>
-                <th className="px-4 py-2">Year Level</th>
-                <th className="px-4 py-2">Capacity</th>
-                <th className="px-4 py-2 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sections.map((section) => (
-                <tr key={section.id} className="border-t hover:bg-muted/5">
-                  <td className="px-4 py-2 font-medium">{section.name}</td>
-                  <td className="px-4 py-2">{section.programName ?? `Program #${section.programId}`}</td>
-                  <td className="px-4 py-2">{section.yearLevel}</td>
-                  <td className="px-4 py-2">{section.capacity}</td>
-                  <td className="px-4 py-2 text-right space-x-2">
-                    <BulkEnrollDialog sectionId={section.id} sectionName={section.name} />
-                    <Button size="sm" variant="outline" onClick={() => openEditModal(section)}>Edit</Button>
-                    <Button size="sm" variant="destructive" onClick={() => { setEditingSection(section); setIsDeleteOpen(true); }}>Delete</Button>
-                  </td>
-                </tr>
-              ))}
-              {sections.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">No sections created yet.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {/* Stat Cards (Mini Dashboard) */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="border shadow-sm">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">Total Sections</CardTitle>
+                <LayoutGrid className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{metrics.total}</div>
+            </CardContent>
+        </Card>
+        <Card className="border shadow-sm">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">Total Capacity</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{metrics.capacity}</div>
+                <p className="text-xs text-muted-foreground">Seats across all sections</p>
+            </CardContent>
+        </Card>
+      </div>
 
-      {/* Create/Edit Modal */}
+      <Separator />
+
+      {/* Main Content */}
+      <Card className="border shadow-sm bg-background">
+        <CardHeader className="pb-3 border-b bg-muted/5">
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between mt-3 gap-14">
+                <div>
+                    <CardTitle className="text-base font-semibold">Active Sections</CardTitle>
+                </div>
+                
+                <div className="flex flex-col sm:flex-row gap-10 w-full xl:w-auto">
+                    {/* Dept Filter */}
+                    <div className="w-full sm:w-[200px]">
+                        <Select value={selectedDeptId} onValueChange={setSelectedDeptId}>
+                            <SelectTrigger className="h-8 bg-background border-dashed shadow-sm">
+                                <div className="flex items-center gap-2 truncate">
+                                    <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
+                                    <SelectValue placeholder="Department" />
+                                </div>
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="ALL">All Departments</SelectItem>
+                                {departments.map((dept: any) => (
+                                    <SelectItem key={dept.id} value={dept.id.toString()}>{dept.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    {/* Search */}
+                    <div className="relative w-full sm:w-64">
+                        <Search className="absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            placeholder="Search sections or programs..." 
+                            className="pl-8 h-8 bg-background shadow-sm"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                </div>
+            </div>
+        </CardHeader>
+
+        <CardContent className="p-0">
+            {isLoading ? (
+                <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+            ) : (
+                <Table>
+                    <TableHeader className="bg-muted/50">
+                        <TableRow>
+                            <TableHead className="pl-6 w-[200px]">Section Name</TableHead>
+                            <TableHead>Program</TableHead>
+                            <TableHead>Department</TableHead> {/* NEW COLUMN */}
+                            <TableHead>Year Level</TableHead>
+                            <TableHead>Capacity</TableHead>
+                            <TableHead className="text-right pr-6">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {filteredSections.length === 0 ? (
+                            <TableRow>
+                                <TableCell colSpan={6} className="text-center py-12 text-muted-foreground text-sm">No sections found.</TableCell>
+                            </TableRow>
+                        ) : (
+                            filteredSections.map((section) => (
+                                <TableRow key={section.id} className="hover:bg-muted/5">
+                                    <TableCell className="pl-6 font-medium text-foreground">
+                                        {section.name}
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex flex-col">
+                                            <span className="text-sm font-medium">{section.programName}</span>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                            <Building2 className="h-3 w-3 opacity-50" />
+                                            {section.departmentName || "N/A"}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant="secondary" className="text-[10px] px-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-100">
+                                            Year {section.yearLevel}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                            <Users className="h-3.5 w-3.5" />
+                                            {section.capacity}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="text-right pr-6">
+                                        <div className="flex items-center justify-end gap-2 space-x-2">
+                                            {/* Reuse your existing Enroll component */}
+                                            <BulkEnrollDialog sectionId={section.id} sectionName={section.name} />
+                                            
+                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-blue-600" onClick={() => openEditModal(section)}>
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
+                                            <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-red-600 hover:bg-red-50" onClick={() => { setEditingSection(section); setIsDeleteOpen(true); }}>
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            )}
+        </CardContent>
+      </Card>
+
+      {/* --- CREATE / EDIT MODAL --- */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
@@ -214,7 +359,7 @@ export default function SectionsPage() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Section Name *</FormLabel>
+                    <FormLabel>Section Name</FormLabel>
                     <FormControl>
                       <Input placeholder="e.g., Section 1" {...field} />
                     </FormControl>
@@ -229,7 +374,7 @@ export default function SectionsPage() {
                   name="yearLevel"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Year Level *</FormLabel>
+                      <FormLabel>Year Level</FormLabel>
                       <FormControl><Input type="number" min={1} {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -240,7 +385,7 @@ export default function SectionsPage() {
                   name="capacity"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Capacity *</FormLabel>
+                      <FormLabel>Capacity</FormLabel>
                       <FormControl><Input type="number" min={1} {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -248,65 +393,40 @@ export default function SectionsPage() {
                 />
               </div>
 
-              {/* --- NEW: Context Aware Selection --- */}
-              <div className="space-y-4 border p-3 rounded-md bg-muted/20">
-                <div className="space-y-2">
-                    <label className="text-sm font-medium">Filter by Department</label>
+              {/* Program Selection Logic (Could be enhanced with cascading dropdowns) */}
+              <FormField
+                control={form.control}
+                name="programId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Program</FormLabel>
                     <Select 
-                        value={selectedDeptId?.toString()} 
-                        onValueChange={(val) => {
-                            setSelectedDeptId(Number(val));
-                            form.setValue("programId", 0); // Reset program on dept change
-                        }}
+                        onValueChange={field.onChange} 
+                        value={field.value ? field.value.toString() : ""}
                     >
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select Department First" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {departments.map((dept: any) => (
-                                <SelectItem key={dept.id} value={dept.id.toString()}>{dept.name}</SelectItem>
+                        <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select Program" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="max-h-[200px]">
+                            {programs.map((program: any) => (
+                                <SelectItem key={program.id} value={program.id.toString()}>
+                                    {program.name} ({program.code})
+                                </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                </div>
-
-                <FormField
-                    control={form.control}
-                    name="programId"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Program *</FormLabel>
-                        <Select
-                            onValueChange={field.onChange}
-                            value={field.value ? field.value.toString() : ""}
-                            disabled={!selectedDeptId}
-                        >
-                        <FormControl>
-                            <SelectTrigger>
-                                <SelectValue placeholder={selectedDeptId ? "Select Program" : "Select Department above first"} />
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            {filteredPrograms.map((program: any) => (
-                            <SelectItem key={program.id} value={program.id.toString()}>
-                                {program.name} ({program.code})
-                            </SelectItem>
-                            ))}
-                        </SelectContent>
-                        </Select>
-                        {selectedDeptId && filteredPrograms.length === 0 && (
-                            <p className="text-xs text-amber-600">No programs found.</p>
-                        )}
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-              </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>Cancel</Button>
                 <Button type="submit" disabled={createSection.isPending || updateSection.isPending}>
-                  {(createSection.isPending || updateSection.isPending) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Save Section"}
+                  {(createSection.isPending || updateSection.isPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save Changes
                 </Button>
               </div>
             </form>
@@ -314,7 +434,7 @@ export default function SectionsPage() {
         </DialogContent>
       </Dialog>
       
-      {/* Delete Dialog ... (Same as before) */}
+      {/* Delete Dialog (Same as before) */}
       <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -323,7 +443,7 @@ export default function SectionsPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive" onClick={handleDelete} disabled={deleteSection.isPending}>
+            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleDelete} disabled={deleteSection.isPending}>
               {deleteSection.isPending ? "Deleting..." : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>

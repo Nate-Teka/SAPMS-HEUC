@@ -3,7 +3,7 @@
 import React, {
   useMemo,
   useState,
-  useEffect, // Import useEffect for debouncing
+  useEffect,
 } from "react";
 
 import {
@@ -19,7 +19,6 @@ import {
   RowSelectionState,
 } from "@tanstack/react-table";
 
-// --- React Query & Hooks ---
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useUsers,
@@ -35,9 +34,8 @@ import type {
 } from "@/lib/api/users/user.types";
 import { useDebounce } from "@/hooks/useDebounce";
 
-// --- UI Components ---
 import { toast } from "sonner";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -56,27 +54,28 @@ import {
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "../ui/checkbox";
-import { Download, Plus, Upload, ChevronDown, Trash2 } from "lucide-react";
+import { 
+  Download, 
+  Plus, 
+  Upload, 
+  ChevronDown, 
+  Trash2, 
+  Users, 
+  UserCheck, 
+  ShieldAlert, 
+  Search,
+  FileSpreadsheet,
+  MoreVertical
+} from "lucide-react";
 import UserActionsMenu from "./UserActionsMenu";
 import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
   arrayMove,
-  SortableContext,
   useSortable,
-  verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { IconGripVertical } from "@tabler/icons-react";
 import { EditUserDrawer } from "./EditUserDrawer";
 import { AddUserModal } from "@/app/admin/users/AddUserModal";
+import { Card, CardContent } from "@/components/ui/card";
 
 const fullName = (u: Partial<ApiUser>) =>
   `${u.firstName ?? ""} ${u.middleName ?? ""} ${u.lastName ?? ""}`
@@ -126,35 +125,29 @@ const exportToCSV = (data: ApiUser[]) => {
   link.click();
 };
 
+// --- Sub-components ---
 function DragHandle({ id }: { id: number }) {
-  const { attributes, listeners } = useSortable({
-    id,
-  });
+  const { attributes, listeners } = useSortable({ id });
   return (
     <Button
       {...attributes}
       {...listeners}
       variant="ghost"
       size="icon"
-      className="text-muted-foreground size-7 hover:bg-transparent"
+      className="text-muted-foreground/50 h-6 w-6 hover:bg-transparent hover:text-foreground cursor-grab active:cursor-grabbing"
       onClick={(e) => e.stopPropagation()}
     >
-      <IconGripVertical className="text-muted-foreground size-3" />
+      <IconGripVertical className="h-4 w-4" />
       <span className="sr-only">Drag to reorder</span>
     </Button>
   );
 }
 
-// Columns definition is unchanged
+// Columns Definition
 const userColumns = (
   expandedRow: string | null,
   toggleExpand: (id: string) => void
 ): ColumnDef<ApiUser, any>[] => [
-  {
-    id: "drag",
-    header: () => null,
-    cell: ({ row }) => <DragHandle id={row.original.id} />,
-  },
   {
     id: "select",
     header: ({ table }) => (
@@ -174,62 +167,69 @@ const userColumns = (
         onClick={(e) => e.stopPropagation()}
       />
     ),
-  },
-  {
-    id: "avatar",
-    header: "",
-    cell: ({ row }) => (
-      <Avatar className="h-8 w-8">
-        <span className="text-sm">{initials(row.original)}</span>
-      </Avatar>
-    ),
+    enableSorting: false,
+    enableHiding: false,
   },
   {
     id: "fullName",
-    header: "Full Name",
+    header: "User Profile",
     cell: ({ row }) => (
-      <div className="flex flex-col">
-        <div className="font-medium">
-          {fullName(row.original) || row.original.username}
-        </div>
-        <div className="text-xs text-muted-foreground">
-          {row.original.username}
+      <div className="flex items-center gap-3">
+        <Avatar className="h-9 w-9 border border-border/50">
+          <AvatarImage src={row.original.profilePictureUrl || undefined} />
+          <AvatarFallback className="bg-primary/5 text-primary text-xs font-bold">
+            {initials(row.original)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex flex-col">
+          <span className="text-sm font-semibold text-foreground">
+            {fullName(row.original) || row.original.username}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {row.original.email}
+          </span>
         </div>
       </div>
     ),
   },
   {
-    accessorKey: "email",
-    header: "Email",
-    cell: ({ row }) => <div className="lowercase">{row.original.email}</div>,
-  },
-  {
     id: "roles",
-    header: "Roles",
+    header: "Role Access",
     cell: ({ row }) => (
-      <div className="flex gap-2">
-        {row.original.roles?.map((r) => (
-          <Badge key={r.id} variant="outline" className="uppercase text-accen">
-            {r.name}
-          </Badge>
-        ))}
+      <div className="flex flex-wrap gap-1.5 max-w-[200px]">
+        {row.original.roles?.length ? (
+            row.original.roles.map((r) => (
+            <Badge 
+                key={r.id} 
+                variant="secondary" 
+                className="rounded-md px-1.5 py-0 text-[10px] font-medium border-border/50 bg-muted/50 text-muted-foreground"
+            >
+                {r.name.replace("_", " ")}
+            </Badge>
+            ))
+        ) : (
+            <span className="text-xs text-muted-foreground italic">No Roles</span>
+        )}
       </div>
     ),
   },
   {
     accessorKey: "phoneNumber",
     header: "Phone",
-    cell: ({ row }) => row.original.phoneNumber ?? "—",
-  },
-  {
-    accessorKey: "gender",
-    header: "Gender",
-    cell: ({ row }) => (row.original.gender ?? "UNSPECIFIED").toString(),
+    cell: ({ row }) => (
+        <span className="text-xs font-mono text-muted-foreground">
+            {row.original.phoneNumber || "—"}
+        </span>
+    ),
   },
   {
     accessorKey: "createdAt",
-    header: "Created",
-    cell: ({ row }) => new Date(row.original.createdAt).toLocaleString(),
+    header: "Joined",
+    cell: ({ row }) => (
+        <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {new Date(row.original.createdAt).toLocaleDateString()}
+        </span>
+    ),
   },
   {
     id: "status",
@@ -237,51 +237,28 @@ const userColumns = (
     cell: ({ row }) => {
       const isActive = !row.original.deleted;
       return (
-        <Badge
-          variant={isActive ? "secondary" : "destructive"}
-          className="flex items-center gap-2 h-8 w-18"
-        >
-          <span
-            className={`h-2 w-2 rounded-full ${
-              isActive ? "bg-green-400" : "bg-gray-400"
-            }`}
-          />
+        <div className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium border ${
+            isActive 
+            ? "bg-emerald-50 text-emerald-700 border-emerald-200" 
+            : "bg-red-50 text-red-700 border-red-200"
+        }`}>
+          <span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-red-500"}`} />
           {isActive ? "Active" : "Inactive"}
-        </Badge>
+        </div>
       );
     },
-  },
-  {
-    id: "expand",
-    header: "",
-    cell: ({ row }) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={(e) => {
-          e.stopPropagation();
-          toggleExpand(row.id);
-        }}
-        className={`h-8 w-8 p-0 transition-transform ${
-          expandedRow === row.id ? "rotate-180" : ""
-        }`}
-      >
-        <ChevronDown className="h-4 w-4" />
-      </Button>
-    ),
   },
   {
     id: "actions",
     header: "",
     cell: ({ row }) => (
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end">
         <UserActionsMenu user={row.original} />
       </div>
     ),
   },
 ];
 
-// --- Static Data ---
 const allRoles = [
   { id: 1, name: "SYSTEM_ADMIN" },
   { id: 2, name: "STUDENT" },
@@ -375,6 +352,16 @@ export default function UserTable() {
     getSortedRowModel: getSortedRowModel(),
   });
 
+  // --- Helper: Derived Stats (Mock calculation based on current page for UI demo) ---
+  // In a real app, you'd fetch these stats from a dedicated endpoint
+  const stats = useMemo(() => {
+    return {
+        total: totalElements,
+        active: totalElements, // Placeholder if backend doesn't give specific count
+        newThisMonth: Math.floor(totalElements * 0.1) // Placeholder
+    }
+  }, [totalElements]);
+
   // --- Event Handlers ---
   const openAddSheet = () => {
     setSelectedUser(null);
@@ -408,29 +395,20 @@ export default function UserTable() {
     setIsSheetOpen(true);
   };
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (active && over && active.id !== over.id) {
-      setColumnOrder((columnOrder) => {
-        const oldIndex = columnOrder.indexOf(active.id as string);
-        const newIndex = columnOrder.indexOf(over.id as string);
-        return arrayMove(columnOrder, oldIndex, newIndex);
-      });
-    }
-  }
-
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) console.log("Import file:", file.name);
+    if (file) {
+        toast.info(`Preparing to import ${file.name}...`);
+        console.log("Import file:", file.name);
+    }
   };
 
   const handleSave = async () => {
-    // Safety check: This function should only be called for editing
     if (!selectedUser) {
       toast.error("Error: No user is selected for updating.");
       setIsSheetOpen(false);
       return;
-    } // --- UPDATE USER ---
+    } 
 
     toast.promise(
       async () => {
@@ -457,31 +435,28 @@ export default function UserTable() {
         });
 
         const statusChanged = formValues.deleted !== selectedUser.deleted;
-        if (statusChanged) {
-          if (formValues.deleted) {
-            await deleteUserMutation.mutateAsync(selectedUser.id);
-          } else {
-            console.warn("Restore endpoint not implemented.");
-          }
+        if (statusChanged && formValues.deleted) {
+             await deleteUserMutation.mutateAsync(selectedUser.id);
         }
+        
         const name = fullName(formValues) || formValues.username;
         return { name };
       },
       {
-        loading: "Saving user...",
-        success: (data) => `User "${data.name}" has been saved.`,
-        error: (err) => `Save failed: ${(err as Error).message}`,
+        loading: "Saving user changes...",
+        success: (data) => `User profile for "${data.name}" updated.`,
+        error: (err) => `Update failed: ${(err as Error).message}`,
       }
     );
     setIsSheetOpen(false);
   };
 
-  // --- Bulk Action Handlers ---
   const handleExportSelected = () => {
     const selectedData = table
       .getSelectedRowModel()
       .rows.map((row) => row.original);
     exportToCSV(selectedData);
+    toast.success(`Exported ${selectedData.length} rows`);
   };
 
   const handleDeleteSelected = () => {
@@ -500,219 +475,214 @@ export default function UserTable() {
         loading: `Deleting ${selectedIds.length} user(s)...`,
         success: (data) => {
           table.resetRowSelection();
-          return `${data.count} user(s) deleted.`;
+          return `${data.count} users deleted successfully.`;
         },
         error: (err) => `Delete failed: ${(err as Error).message}`,
       }
     );
   };
 
-  // --- JSX ---
+  // --- Render ---
   return (
-    <div className="w-full">
-      {/* Top Action Bar (with Bulk Actions) */}
-      <div className="flex items-center justify-between py-4">
-        <div className="flex items-center gap-3">
-          {table.getIsSomeRowsSelected() || table.getIsAllRowsSelected() ? (
-            // --- Bulk Actions View ---
-            <>
-              <span className="text-sm text-muted-foreground">
-                {table.getSelectedRowModel().rows.length} row(s) selected
-              </span>
-              <Button variant="outline" onClick={handleExportSelected}>
-                <Download className="mr-2 h-4 w-4" />
-                Export Selected
-              </Button>
-              <Button variant="destructive" onClick={handleDeleteSelected}>
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete Selected
-              </Button>
-            </>
-          ) : (
-            // --- Default View ---
-            <>
-              <AddUserModal>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add User
-                </Button>
-              </AddUserModal>
-              <label htmlFor="import-csv" className="cursor-pointer">
-                <Button variant="outline" asChild>
-                  <span>
-                    <Upload className="mr-2 h-4 w-4" />
-                    Import
-                  </span>
-                </Button>
-              </label>
-              <input
-                id="import-csv"
-                type="file"
-                accept=".csv"
-                className="hidden"
-                onChange={handleImport}
-              />
-              <Button variant="outline" onClick={() => exportToCSV(data)}>
-                <Download className="mr-2 h-4 w-4" />
-                Export All
-              </Button>
-            </>
-          )}
-        </div>
-
-        {/* --- Right Side (Search/Columns) --- */}
-        <div className="flex items-center gap-4">
-          <Input
-            placeholder="Search users..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-            }}
-            className="max-w-sm"
-          />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline">
-                Columns <ChevronDown className="ml-2 h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {table
-                .getAllColumns()
-                .filter((c) => c.getCanHide())
-                .map((column) => (
-                  <DropdownMenuCheckboxItem
-                    key={column.id}
-                    checked={column.getIsVisible()}
-                    onCheckedChange={(v) => column.toggleVisibility(!!v)}
-                  >
-                    {column.id}
-                  </DropdownMenuCheckboxItem>
-                ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+    <div className="space-y-6">
+      
+      {/* --- Stats Overview --- */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <StatCard 
+            title="Total Users" 
+            value={stats.total} 
+            icon={Users} 
+            color="text-blue-600" 
+            bg="bg-blue-50" 
+        />
+        <StatCard 
+            title="Active Accounts" 
+            value={stats.active} 
+            icon={UserCheck} 
+            color="text-emerald-600" 
+            bg="bg-emerald-50" 
+        />
+        <StatCard 
+            title="Pending Actions" 
+            value="0" 
+            icon={ShieldAlert} 
+            color="text-amber-600" 
+            bg="bg-amber-50" 
+        />
       </div>
 
-      {/* --- Table --- */}
-      <div className="overflow-hidden rounded-md border">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  Loading...
-                </TableCell>
-              </TableRow>
-            ) : isError ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center text-destructive"
-                >
-                  Error loading users: {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <React.Fragment key={row.id}>
-                  <TableRow
-                    data-state={row.getIsSelected() && "selected"}
-                    className="cursor-pointer hover:bg-muted/50 transition"
-                    onClick={() => openEditSheet(row.original)}
+      <div className="flex flex-col gap-4">
+        {/* --- Toolbar --- */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-background p-1 rounded-lg">
+            {/* Left: Search & Filters */}
+            <div className="relative w-full sm:w-72">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search users by name, email..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9"
+                />
+            </div>
+
+            {/* Right: Actions */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+                {table.getIsSomeRowsSelected() || table.getIsAllRowsSelected() ? (
+                    <div className="flex items-center gap-2 animate-in fade-in slide-in-from-right-4">
+                        <Badge variant="secondary" className="px-2 py-1 h-9">
+                            {table.getSelectedRowModel().rows.length} Selected
+                        </Badge>
+                        <Button size="sm" variant="outline" onClick={handleExportSelected}>
+                            <Download className="mr-2 h-4 w-4" /> Export
+                        </Button>
+                        <Button size="sm" variant="destructive" onClick={handleDeleteSelected}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Delete
+                        </Button>
+                    </div>
+                ) : (
+                    <>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" size="sm" className="h-9">
+                                    <FileSpreadsheet className="mr-2 h-4 w-4" />
+                                    Actions
+                                    <ChevronDown className="ml-2 h-3.5 w-3.5" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <label htmlFor="import-csv" className="cursor-pointer">
+                                    <DropdownMenuCheckboxItem onSelect={(e) => e.preventDefault()}>
+                                        <Upload className="mr-2 h-4 w-4" /> Import CSV
+                                    </DropdownMenuCheckboxItem>
+                                </label>
+                                <DropdownMenuCheckboxItem onSelect={() => exportToCSV(data)}>
+                                    <Download className="mr-2 h-4 w-4" /> Export All
+                                </DropdownMenuCheckboxItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <input
+                            id="import-csv"
+                            type="file"
+                            accept=".csv"
+                            className="hidden"
+                            onChange={handleImport}
+                        />
+
+                        <AddUserModal>
+                            <Button size="sm" className="h-9">
+                                <Plus className="mr-2 h-4 w-4" /> Add User
+                            </Button>
+                        </AddUserModal>
+                    </>
+                )}
+            </div>
+        </div>
+
+        {/* --- Table --- */}
+        <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+          <Table>
+            <TableHeader className="bg-muted/40">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                  {headerGroup.headers.map((header) => (
+                    <TableHead key={header.id} className="h-10 text-xs uppercase font-semibold text-muted-foreground/70">
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableSkeleton columns={columns.length} />
+              ) : isError ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center text-destructive"
                   >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                  {expandedRow === row.id && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={columns.length}
-                        className="bg-muted/10"
-                      >
-                        {/* ... (expanded content) ... */}
-                      </TableCell>
+                    Error loading users: {(error as Error).message}
+                  </TableCell>
+                </TableRow>
+              ) : table.getRowModel().rows.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <React.Fragment key={row.id}>
+                    <TableRow
+                      data-state={row.getIsSelected() && "selected"}
+                      className="cursor-pointer hover:bg-muted/40 transition-colors"
+                      onClick={() => openEditSheet(row.original)}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id} className="py-3">
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </TableCell>
+                      ))}
                     </TableRow>
-                  )}
-                </React.Fragment>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="text-center h-24"
-                >
-                  No users found
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* --- Pagination --- */}
-      <div className="flex items-center justify-between py-4">
-        <div className="text-sm text-muted-foreground">
-          {table.getIsSomeRowsSelected() || table.getIsAllRowsSelected() ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => table.resetRowSelection()}
-            >
-              Clear selection
-            </Button>
-          ) : (
-            <span>
-              Showing {data.length} of {totalElements} users
-            </span>
-          )}
+                  </React.Fragment>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-[400px] text-center"
+                  >
+                    <div className="flex flex-col items-center justify-center space-y-3">
+                        <div className="p-4 rounded-full bg-muted">
+                            <Users className="h-8 w-8 text-muted-foreground/50" />
+                        </div>
+                        <div className="space-y-1">
+                            <h3 className="font-medium">No users found</h3>
+                            <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                                No users match your search criteria. Try adjusting your filters or add a new user.
+                            </p>
+                        </div>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page === 0}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-          >
-            Previous
-          </Button>
-          <span className="text-sm">
-            Page {page + 1} of {totalPages || 1}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page + 1 >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
+        {/* --- Pagination --- */}
+        <div className="flex items-center justify-between px-2">
+            <div className="text-xs text-muted-foreground">
+                Showing <span className="font-medium">{data.length}</span> of <span className="font-medium">{totalElements}</span> users
+            </div>
+            <div className="flex items-center space-x-2">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 w-8 p-0"
+                    disabled={page === 0}
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                >
+                    <span className="sr-only">Previous</span>
+                    &lt;
+                </Button>
+                <div className="text-xs font-medium">
+                    Page {page + 1} of {totalPages || 1}
+                </div>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 w-8 p-0"
+                    disabled={page + 1 >= totalPages}
+                    onClick={() => setPage((p) => p + 1)}
+                >
+                    <span className="sr-only">Next</span>
+                    &gt;
+                </Button>
+            </div>
         </div>
       </div>
 
@@ -728,4 +698,43 @@ export default function UserTable() {
       />
     </div>
   );
+}
+
+// --- Internal Components ---
+
+function StatCard({ title, value, icon: Icon, color, bg }: any) {
+    return (
+      <Card className="border-none shadow-sm bg-background border border-border/50">
+        <CardContent className="p-6 flex items-center gap-4">
+          <div className={`p-3 rounded-xl ${bg} ${color}`}>
+            <Icon className="h-6 w-6" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{title}</p>
+            <h2 className="text-2xl font-bold tracking-tight">{value}</h2>
+          </div>
+        </CardContent>
+      </Card>
+    )
+}
+
+function TableSkeleton({ columns }: { columns: number }) {
+    return (
+        <>
+            {[1, 2, 3, 4, 5].map((i) => (
+                <TableRow key={i}>
+                    <TableCell colSpan={columns}>
+                        <div className="flex items-center gap-4">
+                            <div className="h-9 w-9 rounded-full bg-muted animate-pulse" />
+                            <div className="space-y-2 flex-1">
+                                <div className="h-4 w-[200px] bg-muted animate-pulse rounded" />
+                                <div className="h-3 w-[140px] bg-muted/50 animate-pulse rounded" />
+                            </div>
+                            <div className="h-4 w-20 bg-muted animate-pulse rounded" />
+                        </div>
+                    </TableCell>
+                </TableRow>
+            ))}
+        </>
+    )
 }

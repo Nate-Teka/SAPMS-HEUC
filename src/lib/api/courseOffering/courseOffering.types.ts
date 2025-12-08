@@ -28,6 +28,7 @@ export interface CourseOfferingResponse {
   courseTitle: string;
   creditHour: number;
   contactHours: number;
+  departmentName: string;
   yearLevels: number[];
   semesterId: number;
   semesterName: string;
@@ -36,10 +37,28 @@ export interface CourseOfferingResponse {
   instructorName: string;
   sectionId: number;
   sectionName: string;
+  sectionYearLevel: number;
   createdAt: string;
 }
 
 export interface UpdateScheduleRequest {
   status: string;
   scheduleSlots: ScheduleSlot[];
+}
+
+// ... existing types ...
+
+// --- NEW TYPE FOR BULK CREATION ---
+export interface SectionInstructorPair {
+  sectionId: number;
+  instructorId: number;
+}
+
+export interface BulkCourseOfferingRequest {
+  courseId: number;
+  academicSemesterId: number;
+  contactHours: number;
+  yearLevels: number[];
+  status: string;
+  assignments: SectionInstructorPair[]; // This matches the backend DTO
 }

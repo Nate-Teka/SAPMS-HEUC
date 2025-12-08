@@ -4,6 +4,7 @@ import {
   CourseOfferingRequest,
   CourseOfferingResponse,
   UpdateScheduleRequest,
+  BulkCourseOfferingRequest,
 } from "./courseOffering.types";
 
 const { COURSE_OFFERINGS } = API_CONFIG.ENDPOINTS;
@@ -17,6 +18,17 @@ export const courseOfferingApi = {
   );
   return response.data;
 },
+
+createBulkOfferings: async (
+    data: BulkCourseOfferingRequest
+  ): Promise<CourseOfferingResponse[]> => {
+    // Assuming backend endpoint is: /api/course-offerings/bulk-create
+    const response = await apiClient.post<CourseOfferingResponse[]>(
+      `${COURSE_OFFERINGS}/bulk-create`, 
+      data
+    );
+    return response.data;
+  },
 
   createOffering: async (
     data: CourseOfferingRequest

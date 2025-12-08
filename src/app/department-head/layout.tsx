@@ -1,5 +1,4 @@
 import DpHeadSidebar from "@/components/DepartmentHeadSidebar";
-import InstructorSidebar from "@/components/InstructorSidebar";
 import Navbar from "@/components/Navbar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { cookies } from "next/headers";

@@ -1,11 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Users } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,27 +12,20 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Loader2, UserPlus } from "lucide-react";
+import { toast } from "sonner";
+import { useGetCurrentSemester } from "@/lib/api/academic-semester/academic-semester.hooks";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { useGetAllSemesters } from "@/lib/api/academic-semester/academic-semester.hooks";
+// --- IMPORT YOUR CUSTOM HOOK ---
 import { useBulkEnroll } from "@/lib/api/enrollment/enrollement.hooks";
-
-const formSchema = z.object({
-  semesterId: z.coerce.number().positive("Semester is required"),
-});
 
 interface BulkEnrollDialogProps {
   sectionId: number;
@@ -45,87 +33,83 @@ interface BulkEnrollDialogProps {
 }
 
 export function BulkEnrollDialog({ sectionId, sectionName }: BulkEnrollDialogProps) {
-  const [open, setOpen] = React.useState(false);
+  const [isOpen, setIsOpen] = React.useState(false);
+  const [selectedSemesterId, setSelectedSemesterId] = React.useState<string>("");
   
-  // Fetch semesters so user can choose
-  const { data: semesters } = useGetAllSemesters();
-  const { mutate: bulkEnroll, isPending } = useBulkEnroll(() => setOpen(false));
+  // Data
+  const { data: semesters = [], currentSemesterId } = useGetCurrentSemester();
+  const queryClient = useQueryClient();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema) as any,
-    defaultValues: { semesterId: 0 },
+  // Set default semester logic
+  React.useEffect(() => {
+    if (isOpen && currentSemesterId) {
+        setSelectedSemesterId(currentSemesterId.toString());
+    }
+  }, [isOpen, currentSemesterId]);
+
+  // --- USE YOUR CUSTOM HOOK ---
+  const { mutate: enrollSection, isPending } = useBulkEnroll(() => {
+      // onSuccess callback defined in your hook handles the toast
+      setIsOpen(false);
+      // Refresh student lists/stats if needed
+      queryClient.invalidateQueries({ queryKey: ["students"] }); 
+      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
   });
 
-  // Auto-select current semester
-  React.useEffect(() => {
-    if (semesters) {
-      const current = semesters.find(s => s.isCurrent);
-      if (current) form.setValue("semesterId", current.id);
+  const handleEnroll = () => {
+    if (!selectedSemesterId) {
+        toast.error("Please select a semester");
+        return;
     }
-  }, [semesters, form]);
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
-    bulkEnroll({
-      sectionId: sectionId,
-      semesterId: values.semesterId,
+    // Call the mutation from your hook
+    enrollSection({
+        sectionId: sectionId,
+        semesterId: Number(selectedSemesterId)
     });
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50">
-          <Users className="mr-2 h-4 w-4" />
-          Enroll
+        <Button variant="outline" size="sm" className="gap-2 text-blue-600 border-blue-200 hover:bg-blue-50">
+            <UserPlus className="h-4 w-4" /> Enroll
         </Button>
       </DialogTrigger>
-      
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Enroll Section</DialogTitle>
+          <DialogTitle>Bulk Enroll Section</DialogTitle>
           <DialogDescription>
-            This will enroll all students in <strong>{sectionName}</strong> into all ACTIVE courses for the selected semester.
+            Enroll all students in <strong>{sectionName}</strong> into their scheduled courses.
+            This will also activate any pending students.
           </DialogDescription>
         </DialogHeader>
-
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="semesterId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Academic Semester</FormLabel>
-                  <Select 
-                    onValueChange={field.onChange} 
-                    defaultValue={field.value?.toString()}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select semester" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {semesters?.map((sem) => (
-                        <SelectItem key={sem.id} value={sem.id.toString()}>
-                          {sem.name} {sem.isCurrent && "(Current)"}
+        
+        <div className="grid gap-4 py-4">
+          <div className="flex flex-col gap-2">
+            <Label>Academic Semester</Label>
+            <Select value={selectedSemesterId} onValueChange={setSelectedSemesterId}>
+                <SelectTrigger>
+                    <SelectValue placeholder="Select Semester" />
+                </SelectTrigger>
+                <SelectContent>
+                    {semesters.map((s) => (
+                        <SelectItem key={s.id} value={s.id.toString()}>
+                            {s.name} {s.isCurrent && "(Current)"}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    ))}
+                </SelectContent>
+            </Select>
+          </div>
+        </div>
 
-            <DialogFooter>
-              <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Run Enrollment
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
+          <Button onClick={handleEnroll} disabled={isPending || !selectedSemesterId}>
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isPending ? "Enrolling..." : "Start Enrollment"}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

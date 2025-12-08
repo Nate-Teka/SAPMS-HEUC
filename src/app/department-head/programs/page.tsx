@@ -274,7 +274,6 @@ function ProgramCard({ program, onDeleteClick }: ProgramCardProps) {
         <CardTitle className="text-lg font-semibold leading-snug mt-1">
           {program.name}
         </CardTitle>
-        <CardDescription className="text-xs">Department Program</CardDescription>
       </CardHeader>
       
       <CardContent className="flex-1 pt-2">

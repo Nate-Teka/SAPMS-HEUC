@@ -27,8 +27,10 @@ export const useUser = (id: number) => {
   });
 };
 
-export const useCreateUser = () => {
+// --- FIX: Added optional onSuccessCallback parameter ---
+export const useCreateUser = (onSuccessCallback?: () => void) => {
   const queryClient = useQueryClient();
+  
   return useMutation({
     mutationFn: (data: CreateUserRequest) => userApi.create(data),
     onSuccess: (user) => {
@@ -36,10 +38,15 @@ export const useCreateUser = () => {
         description: `${user.firstName} ${user.lastName} has been added.`,
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
+      
+      // Execute the callback (closes the modal)
+      if (onSuccessCallback) {
+        onSuccessCallback();
+      }
     },
-    onError: () => {
+    onError: (error: any) => {
       toast.error("Failed to create user", {
-        description: "Please try again later.",
+        description: error?.response?.data?.message || "Please try again later.",
       });
     },
   });

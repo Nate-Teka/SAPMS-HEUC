@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { academicSemesterApi } from "./academic-semester.api";
 import { AcademicSemesterPayload, AcademicSemester } from "./academic-semester.types";
+import React from "react";
 
 const ACADEMIC_SEMESTERS_KEY = ["academicSemesters"];
 
@@ -11,6 +12,25 @@ export const useGetAllSemesters = () =>
     queryFn: academicSemesterApi.getAllSemesters,
     staleTime: 5 * 60 * 1000, 
   });
+
+  export const useGetCurrentSemester = () => {
+  const { data: semesters, ...rest } = useGetAllSemesters();
+  
+  const currentSemester = React.useMemo(() => {
+    if (!semesters) return undefined;
+    
+    // FIX: Check both properties to be safe against JSON serialization differences
+    // @ts-ignore - Ignore TS error here to allow checking both potential property names
+    return semesters.find(s => s.isCurrent === true || s.current === true);
+  }, [semesters]);
+
+  return { 
+    data: semesters,
+    currentSemester, 
+    currentSemesterId: currentSemester?.id,
+    ...rest 
+  };
+};
 
 export const useCreateSemester = () => {
   const queryClient = useQueryClient();
