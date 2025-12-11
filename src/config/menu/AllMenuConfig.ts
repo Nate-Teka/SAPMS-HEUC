@@ -105,40 +105,48 @@ export const registrarMenuItems = [
   },
 ];
 
-// --- ✅ INSTRUCTOR MENU (UPDATED) ---
-// Based on the APIs for Gradebook and Assessments
 export const instructorMenuItems = [
   { title: "Dashboard", icon: "LayoutDashboard", url: "/instructor" },
   {
-    title: "Course Management",
-    icon: "BookOpen", // Matches your file tree
+    title: "My Classes",
+    icon: "BookOpen", 
     items: [
-      
-      { title: "My Courses", url: "/instructor/courses" }, // Page to list their assigned classes
-      { title: "My Gradebooks", url: "/instructor/gradebook" }, // Page for API: GET /api/gradebook/offering/{id}
-      { title: "Manage Assessments", url: "/instructor/assessments" }, // UI for API: POST /api/assessments
-      { title: "Modality builder", url: "/instructor/modality-builder" },
-      { title: "Assessment score", url: "/instructor/assessment-score" },
+      { title: "Active Courses", url: "/instructor/courses" }, // The main list of classes
+      { title: "Course History", url: "/instructor/courses/history" }, // Previous semesters
+    ],
+  },
+  {
+    title: "Classroom Tools",
+    icon: "ClipboardList",
+    items: [
+      { title: "Attendance Tracker", url: "/instructor/attendance" }, 
+      { title: "Gradebooks", url: "/instructor/gradebook" },          
+      { title: "Assessments", url: "/instructor/modality-builder" },       
+    ],
+  },
+  {
+    title: "Schedule",
+    icon: "CalendarDays",
+    items: [
+      { title: "My Schedule", url: "/instructor/schedule" }, 
     ],
   },
 ];
 
-// --- ✅ STUDENT MENU (UPDATED) ---
-// Based on the APIs for viewing grades
+
 export const studentMenuItems = [
   { title: "Dashboard", icon: "LayoutDashboard", url: "/student" },
   {
     title: "My Academics",
     icon: "GraduationCap",
     items: [
-      { title: "My Grades", url: "/student/grades" }, // UI for API: GET /api/scores/my-scores/{courseId}
-      { title: "My Attendance", url: "/student/attendance" }, // (For our next feature)
+      { title: "My Grades", url: "/student/grades" }, 
+      { title: "My Attendance", url: "/student/attendance" }, 
     ],
   },
 ];
 
-// --- DEPARTMENT HEAD MENU (EXAMPLE) ---
-// This role acts like an admin but for one department
+
 export const departmentHeadMenuItems = [
   { title: "Dashboard", icon: "LayoutDashboard", url: "/department-head" },
   {
@@ -184,10 +192,10 @@ export const programOfficerMenuItems = [
     ],
   },
   {
-    title: "Reporting",
+    title: "Instructors Attendance",
     icon: "FileText",
     items: [
-      { title: "Schedule Conflicts", url: "/program-officer/reports/conflicts" },
+      { title: "Attendance", url: "/program-officer/attendance" },
     ],
   },
 ];

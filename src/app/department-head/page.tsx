@@ -51,9 +51,9 @@ const performanceData = [
 ];
 
 const courseStatusData = [
-  { name: "Active", value: 12, color: "#22c55e" }, // green-500
-  { name: "Planned", value: 5, color: "#eab308" }, // yellow-500
-  { name: "Completed", value: 8, color: "#94a3b8" }, // slate-400
+  { name: "Active", value: 12, color: "#22c55e" }, 
+  { name: "Planned", value: 5, color: "#eab308" }, 
+  { name: "Completed", value: 8, color: "#94a3b8" },
 ];
 
 const recentActivities = [
@@ -70,7 +70,7 @@ export default function DepartmentHeadDashboard() {
   }
 
   return (
-    <div className="container mx-auto py-8 space-y-8">
+    <div className="flex flex-col p-6 space-y-6 animate-in fade-in duration-500">
       {/* --- Header --- */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>

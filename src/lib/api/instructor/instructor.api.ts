@@ -1,8 +1,9 @@
 import apiClient from "../client";
 import API_CONFIG from "../config";
-import { Instructor, AssignStaffRequest } from "./instructor.types";
+import { Instructor, AssignStaffRequest, InstructorCourse, 
+  EnrolledStudent } from "./instructor.types";
 
-const { DEPARTMENTS } = API_CONFIG.ENDPOINTS;
+const { DEPARTMENTS, INSTRUCTOR } = API_CONFIG.ENDPOINTS;
 
 export const instructorApi = {
   getInstructorsByDepartment: async (
@@ -32,5 +33,44 @@ export const instructorApi = {
       requestData
     );
     return response.data;
+  },
+
+  getMyCourses: async (): Promise<InstructorCourse[]> => {
+    // Uses API_CONFIG.ENDPOINTS.INSTRUCTOR
+    const response = await apiClient.get<InstructorCourse[]>(
+      `${INSTRUCTOR}/courses`
+    );
+    return response.data;
+  },
+
+  getClassList: async (offeringId: number): Promise<EnrolledStudent[]> => {
+    // Uses API_CONFIG.ENDPOINTS.INSTRUCTOR
+    const response = await apiClient.get<EnrolledStudent[]>(
+      `${INSTRUCTOR}/courses/${offeringId}/students`
+    );
+    return response.data;
+  },
+
+  getDashboardStats: async (): Promise<any> => {
+    const response = await apiClient.get(`${INSTRUCTOR}/dashboard/stats`);
+    return response.data;
+  },
+
+  downloadGradeReport: async (courseId: number): Promise<void> => {
+    try {
+      const response = await apiClient.get(
+        `${INSTRUCTOR}/courses/${courseId}/grades/download`,
+        { responseType: "blob" }
+      );
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `Grade_Report.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (e) {
+      console.error("Failed to download report", e);
+    }
   },
 };

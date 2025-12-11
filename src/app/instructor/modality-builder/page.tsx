@@ -1,340 +1,97 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import {
-  GraduationCap,
-  BookOpen,
-  FileText,
-  FileCheck,
-  CirclePlus,
-  Save,
-  ClipboardMinus,
-  CircleMinus,
-  Trash,
-  Trash2,
-} from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import { useEffect, useState } from "react";
-import { _isVisible } from "ag-grid-community";
-import { assessmentService, courseService } from "@/services/api";
-import { ApiResponse, Course } from "@/types";
-import { Form } from "@/components/ui/form";
-import { jwtDecode, JwtPayload } from "jwt-decode";
-import { getDecodedToken } from "@/hooks/getDecodedToken";
-export default function DepartmentHomePage() {
-  const [assessments, setAssessments] = useState<AssessmentFormItem[]>([]);
-  const [isVisible, setIsVisible] = useState(true);
-  const [course, setCourse] = useState<Course[]>([]);
-  const dateOnly = new Date().toLocaleDateString("en-CA");
-  const removeDiv = (id: number) => {
-    setAssessments((prev) => prev.filter((a) => a.id !== id));
-  };
-  interface DecodedTokenPayload extends JwtPayload {
-    authorities: string[];
-    email: string;
-    exp: number;
-    iat: number;
-    id: number;
-    sub: string;
-  }
-  const decodedToken = getDecodedToken<DecodedTokenPayload>();
+import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import apiClient from "@/lib/api/client";
+import API_CONFIG from "@/lib/api/config";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import AssessmentManager from "@/components/domain/assessment/AssessmentManager"; 
+import { Loader2, BookOpen } from "lucide-react";
+import { InstructorCourse } from "@/lib/api/instructor/instructor.types";
 
-  type AssessmentFormItem = {
-    courseId: number;
-    name: string;
-    userId: number;
-    id: number;
-    type: string;
-    weight: number;
-    maxScore: number;
-    description: string;
-    dueDate: Date;
-  };
-  const updateAssessment = (
-    id: number,
-    key: keyof AssessmentFormItem,
-    value: any
-  ) => {
-    setAssessments((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, [key]: value } : a))
-    );
-  };
-  //for fethcing course
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const page = (await courseService.getAllCourses(5)) as ApiResponse<Course>;
-        const mappedData = (page.content || []).map((item: Course) => ({
-          id: item.id,
-          title: item.title,
-        }));
-        setCourse(mappedData as Course[]);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    fetchData();
-  }, []);
-  console.log(course);
-  const buttonMove = (moved: boolean) => {
-    return moved
-      ? "position-absolute"
-      : "my-4 bg-black border border-gray-400 rounded text-gray-200 hover:bg-[#f7861a] hover:border-[#f7861a] hover:text-black";
-  };
-  const addAssessment = (containerId: string) => {
-    const container = document.getElementById(containerId);
-    if (container) {
-      container.innerHTML = "";
-    }
-    if (!decodedToken) {
-      console.error("User not authenticated");
-      return;
-    }
-    setAssessments((prev) => [
-      ...prev,
-      {
-        id: generateId(),
-        type: "",
-        weight: 0,
-        maxScore: 0,
-        userId: decodedToken.id,
-        courseId: Number(selectedCourseId),
-        name: "",
-        description: "",
-        dueDate: new Date(),
-      },
-    ]);
-    setIsVisible(false);
-  };
-  let counter = 0;
-  function generateId() {
-    counter += 1;
-    return Date.now() + counter;
-  }
+export default function InstructorAssessmentsPage() {
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
-  const [description, setDescription] = useState<string>("");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!decodedToken) {
-      console.error("User not authenticated");
-      return;
-    }
-    const payload = assessments.map((a) => {
-      return {
-        ...a,
-        weight: a.weight / 100,
-        courseId: Number(selectedCourseId),
-        description: description,
-        dueDate: dateOnly,
-      };
+  const { data: courses, isLoading } = useQuery({
+    queryKey: ["instructor-courses"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<InstructorCourse[]>(`${API_CONFIG.ENDPOINTS.INSTRUCTOR}/courses`);
+      return data;
+    },
+  });
+
+  const uniqueCourses = React.useMemo(() => {
+    if (!courses) return [];
+    const seen = new Set<number>();
+    return courses.filter(c => {
+      if (!c.courseId) return false;
+      
+      if (seen.has(c.courseId)) {
+        return false;
+      }
+      seen.add(c.courseId);
+      return true;
     });
-    console.log(payload[0]);
-    console.log(selectedCourseId);
-    assessmentService.createAssessment(payload[0]);
-  };
+  }, [courses]);
+
+  const selectedCourse = uniqueCourses.find(c => c.courseId.toString() === selectedCourseId);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
-    <>
-      <form onSubmit={handleSubmit}>
-        <div className="bg-linear-to-br my-4 from-blue-600 to-blue-400 rounded p-4">
-          <div className="grid grid-cols-[auto_1fr] gap-4 ">
-            <div className="w-12 h-12 bg-blue-600 rounded flex items-center justify-center">
-              <GraduationCap />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold">Course management</h1>
-              <h2 className="font-light">Department Head Dahsboard</h2>
-            </div>
-          </div>
-          <p>Enter and manage modality plans and base assessment structures</p>
-        </div>
-        <div className="p-4">
-          <div className="grid grid-rows-[auto_1fr] gap-4">
-            <div className="flex items-center gap-2">
-              <BookOpen color="#002596" className="text-blue" />
-              <h2 className="text-xl">Select Course</h2>
-            </div>
-            <Select
-              value={selectedCourseId}
-              onValueChange={setSelectedCourseId}
-              required
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Choose a course to manage" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {course.map((course) => (
-                    <SelectItem key={course.id} value={course.id.toString()}>
-                      {course.title}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="p-4 grid grid-rows-[auto_1fr] gap-4">
-          <div className="flex items-center gap-2">
-            <FileText color="#002596" className="text-blue" />
-            <h2 className="text-xl">Course Plan Details</h2>
-          </div>
-          <div>
-            <p>
-              Assessment description <strong className="text-red-500">*</strong>
-            </p>
-            <Textarea
-              required
-              onChange={(e) => setDescription(e.target.value)}
-              className="my-2 "
-              placeholder="Enter the learning objectives for this course..."
-            />
-            <p className="text-gray-300 text-xs">
-              Optional description for the assessment for example: due date of
-              assessment
-            </p>
-          </div>
-        </div>
-        <div className="p-4">
-          <div className="flex items-center gap-2">
-            <FileCheck color="#002596" className="text-blue" />
-            <h2 className="text-xl">Base Assessments</h2>
-          </div>
-          <div className="grid place-items-center gap-2 rounded border border-dashed border-white py-10 m-4">
-            <ClipboardMinus className="w-10 h-10 text-gray-300" />
-            <p
-              className={`${
-                isVisible ? "block" : "hidden"
-              } text-center text-gray-300`}
-            >
-              No assessments defined yet
-            </p>
-            <p
-              className={`${
-                isVisible ? "block" : "hidden"
-              } text-center text-gray-300`}
-            >
-              Add base assessments to establish the course evaluation structure
-            </p>
-            <Button
-              type="button"
-              onClick={() => {
-                addAssessment("assessment-container");
-                buttonMove(true);
-              }}
-              className={buttonMove(false)}
-            >
-              <CirclePlus className="w-4" />
-              Add assessment
-            </Button>
-            <div className="w-full">
-              {assessments.map((a) => (
-                <div key={a.id} className="flex gap-4 p-4">
-                  <Select
-                    value={a.type}
-                    onValueChange={(val) =>
-                      setAssessments((prev) =>
-                        prev.map((item) =>
-                          item.id === a.id ? { ...item, type: val } : item
-                        )
-                      )
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select assessment type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        <SelectItem value="assignment">Assignment</SelectItem>
-                        <SelectItem value="project">Project</SelectItem>
-                        <SelectItem value="classwork">Class Work</SelectItem>
-                        <SelectItem value="test">Test</SelectItem>
-                        <SelectItem value="final">Final</SelectItem>
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    required
-                    placeholder="Weight (%)"
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={a.weight}
-                    onChange={(e) =>
-                      updateAssessment(a.id, "weight", Number(e.target.value))
-                    }
-                  />
-                  <Input
-                    required
-                    placeholder="Assessment name"
-                    type="text"
-                    value={a.name}
-                    onChange={(e) =>
-                      updateAssessment(a.id, "name", String(e.target.value))
-                    }
-                  />
-                  <Input
-                    required
-                    placeholder="Maximum marks"
-                    min={0}
-                    max={100}
-                    type="number"
-                    value={a.maxScore}
-                    onChange={(e) =>
-                      updateAssessment(a.id, "maxScore", Number(e.target.value))
-                    }
-                  />
-                  <Button
-                    type="reset"
-                    onClick={() => {
-                      removeDiv(a.id);
-                    }}
-                    className="bg-n hover:bg-red-300"
-                  >
-                    <Trash2 color="red" className="w-4 " />
-                  </Button>
-                </div>
+    <div className="flex flex-col p-6 space-y-6 w-full animate-in fade-in duration-500">
+      
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl font-bold tracking-tight">Manage Assessments</h1>
+        <p className="text-muted-foreground">
+          Configure quizzes, assignments, and exams for your active courses.
+        </p>
+      </div>
+
+      <Card className="w-full max-w-md">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+            <BookOpen className="w-4 h-4" /> Select Course
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+            <SelectTrigger>
+              <SelectValue placeholder="Choose a course to manage..." />
+            </SelectTrigger>
+            <SelectContent>
+              {uniqueCourses.map((course) => (
+                <SelectItem key={course.courseId} value={course.courseId.toString()}>
+                  <span className="font-medium">{course.courseCode}</span>
+                  <span className="text-muted-foreground"> - {course.courseTitle}</span>
+                </SelectItem>
               ))}
-              <div
-                id="span-total"
-                className="bg-black flex w-full justify-between rounded border-2 p-4 my-4 text-white"
-              >
-                <span>Total weight:</span>
-                <span>0.0%</span>
-              </div>
-            </div>
-          </div>
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      {selectedCourseId && selectedCourse ? (
+        <div className="border-t pt-6">
+          <AssessmentManager 
+            courseId={selectedCourse.courseId} 
+            courseCode={selectedCourse.courseCode}
+            isInstructor={true} 
+          />
         </div>
-        <div className="flex justify-end p-4">
-          <div>
-            <Button type="submit" className="rounded">
-              <Save />
-              Publish Course Plan
-            </Button>
-          </div>
-          <div>
-            <Button
-              type="button"
-              className="rounded mx-2 text-black bg-amber-50 hover:bg-gray-200"
-            >
-              Cancel
-            </Button>
-          </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed rounded-xl bg-muted/20 text-muted-foreground">
+          <BookOpen className="w-10 h-10 mb-4 opacity-20" />
+          <p>Please select a course above to view its assessments.</p>
         </div>
-      </form>
-    </>
+      )}
+    </div>
   );
-}
-function UUID(): number {
-  throw new Error("Function not implemented.");
 }

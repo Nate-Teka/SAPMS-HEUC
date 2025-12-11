@@ -8,6 +8,9 @@ import {
   Department,
   Program,
   Section,
+  StudentCourse,
+  StudentCourseDetail,
+  StudentDashboardStats
 } from "./student.types";
 
 const { STUDENTS, DEPARTMENTS, PROGRAMS, SECTIONS } = API_CONFIG.ENDPOINTS;
@@ -29,6 +32,22 @@ export const registerStudent = async (
   const response = await apiClient.post(`${STUDENTS}/register`, data);
   return response.data;
 };
+
+export const getStudentStats = async (): Promise<StudentDashboardStats> => {
+  const { data } = await apiClient.get<StudentDashboardStats>(`${STUDENTS}/stats`);
+  return data;
+};
+
+export const getMyCourses = async (): Promise<StudentCourse[]> => {
+  const { data } = await apiClient.get<StudentCourse[]>(`${STUDENTS}/courses`);
+  return data;
+};
+
+export const getCourseDetail = async (enrollmentId: number): Promise<StudentCourseDetail> => {
+  const { data } = await apiClient.get<StudentCourseDetail>(`${STUDENTS}/courses/${enrollmentId}`);
+  return data;
+};
+
 
 export const updateStudent = async (
   id: number,

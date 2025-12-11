@@ -36,3 +36,27 @@ export const useAssignStaff = (onSuccess?: () => void) => {
     },
   });
 };
+
+export const useGetInstructorCourses = () => {
+  return useQuery({
+    queryKey: ["instructor", "my-courses"],
+    queryFn: instructorApi.getMyCourses,
+    
+    staleTime: 1000 * 60 * 5, 
+  });
+};
+
+export const useGetClassList = (offeringId: number) => {
+  return useQuery({
+    queryKey: ["instructor", "course", offeringId, "students"],
+    queryFn: () => instructorApi.getClassList(offeringId),
+    enabled: !!offeringId, 
+  });
+};
+
+export const useGetInstructorStats = () => {
+  return useQuery({
+    queryKey: ["instructor", "stats"],
+    queryFn: instructorApi.getDashboardStats,
+  });
+};

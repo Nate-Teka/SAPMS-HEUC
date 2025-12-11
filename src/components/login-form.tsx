@@ -1,12 +1,14 @@
 "use client"
 
+import { useState } from "react" // 1. Import useState
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useRouter } from "next/navigation"
 import { jwtDecode } from "jwt-decode"
-import { useLogin } from "@/lib/api/auth/auth.hooks" 
+import { useLogin } from "@/lib/api/auth/auth.hooks"
+import { Eye, EyeOff } from "lucide-react" // 2. Import Icons
 
 const getDashboardPath = (roles: string[]): string => {
   if (roles.includes("SYSTEM_ADMIN")) return "/admin"
@@ -33,6 +35,7 @@ export function LoginForm({
 }: React.ComponentProps<"form">) {
   const router = useRouter()
   const loginMutation = useLogin()
+  const [showPassword, setShowPassword] = useState(false)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -42,7 +45,7 @@ export function LoginForm({
     const password = (formData.get("password") || "").toString()
 
     loginMutation.mutate(
-      { email, password }, // 👈 send email to backend
+      { email, password },
       {
         onSuccess: (data) => {
           if (typeof window !== "undefined") {
@@ -88,7 +91,7 @@ export function LoginForm({
           />
         </Field>
 
-        {/* Password field */}
+        {/* Password field - UPDATED */}
         <Field>
           <div className="flex items-center">
             <FieldLabel htmlFor="password">Password</FieldLabel>
@@ -99,7 +102,36 @@ export function LoginForm({
               Forgot your password?
             </a>
           </div>
-          <Input id="password" name="password" type="password" required />
+          
+          {/* Relative wrapper to position the button */}
+          <div className="relative">
+            <Input
+              id="password"
+              name="password"
+              // Toggle type between text and password
+              type={showPassword ? "text" : "password"} 
+              required
+              // Add padding right so text doesn't go under the button
+              className="pr-10" 
+            />
+            <Button
+              type="button" // Important: prevents form submission
+              variant="ghost"
+              size="sm"
+              className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-muted-foreground"
+              onClick={() => setShowPassword((prev) => !prev)}
+              tabIndex={-1} // Optional: prevents tabbing to the eye icon
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span className="sr-only">
+                {showPassword ? "Hide password" : "Show password"}
+              </span>
+            </Button>
+          </div>
         </Field>
 
         {/* Error message */}

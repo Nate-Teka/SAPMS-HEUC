@@ -9,8 +9,11 @@ import {
   getDepartments,
   getPrograms,
   getSections,
+  getMyCourses,
+  getCourseDetail,
+  getStudentStats
 } from "./student.api";
-import { RegisterStudentRequest, UpdateStudentRequest } from "./student.types";
+import { RegisterStudentRequest, UpdateStudentRequest, StudentCourse } from "./student.types";
 
 export const useGetStudents = (page: number, size: number, search: string) => {
   return useQuery(
@@ -22,7 +25,28 @@ export const useGetStudents = (page: number, size: number, search: string) => {
   );
 };
 
-// For form dropdowns
+export const useGetMyCourses = () => {
+  return useQuery({
+    queryKey: ["student-courses"],
+    queryFn: getMyCourses,
+  });
+};
+
+export const useGetStudentStats = () => {
+  return useQuery({
+    queryKey: ["student-stats"],
+    queryFn: getStudentStats,
+  });
+};
+
+export const useGetStudentCourseDetail = (enrollmentId: number) => {
+  return useQuery({
+    queryKey: ["student-course-detail", enrollmentId],
+    queryFn: () => getCourseDetail(enrollmentId),
+    enabled: !!enrollmentId,
+  });
+};
+
 export const useGetDepartments = () => {
   return useQuery({
     queryKey: ["departments"],

@@ -3,7 +3,7 @@
 import { ColumnDef } from "@tanstack/react-table"
 import { Course } from "@/lib/api/course/course.types"
 import { Button } from "@/components/ui/button"
-import { ArrowUpDown, MoreHorizontal } from "lucide-react"
+import { ArrowUpDown, GraduationCap, MoreHorizontal } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
+import Link from "next/link";
 
 export const columns: ColumnDef<Course>[] = [
   {
@@ -127,6 +128,12 @@ export const columns: ColumnDef<Course>[] = [
             >
               Copy Course Code
             </DropdownMenuItem>
+            <Link href={`/department-head/courses/${course.id}/assessments`}>
+                <DropdownMenuItem className="cursor-pointer gap-2">
+                    <GraduationCap className="h-4 w-4" /> 
+                    Evaluation Scheme
+                </DropdownMenuItem>
+            </Link>
             <DropdownMenuSeparator />
             <DropdownMenuItem>View Details</DropdownMenuItem>
             <DropdownMenuItem className="text-destructive">Delete Course</DropdownMenuItem>

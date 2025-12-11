@@ -48,7 +48,7 @@ export default function RootLayout({
             disableTransitionOnChange
             >
           <QueryProvider>
-          
+          <Toaster richColors/>
         {children}
        
           </QueryProvider>

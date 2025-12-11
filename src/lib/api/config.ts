@@ -1,6 +1,6 @@
 // src/lib/api/config.ts
 const API_CONFIG = {
-  BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080/",
+  BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080", // Removed trailing slash for safety
 
   ENDPOINTS: {
     ACADEMIC_SEMESTERS: "/api/academic-semesters",
@@ -13,6 +13,7 @@ const API_CONFIG = {
     DEPARTMENTS: "/api/departments",
     ENROLLMENTS: "/api/enrollments",
     GRADEBOOK: "/api/gradebook",
+    INSTRUCTOR: "/api/instructor", // <--- ADD THIS LINE
     PREREQUISITES: "/api/prerequisites",
     PROGRAMS: "/api/programs",
     SCHEDULE: "/api/schedule",
@@ -22,6 +23,7 @@ const API_CONFIG = {
     SECTIONS: "/api/sections",
     USERS: "/api/users",
     ROOMS: "/api/rooms",
+    PROGRAMOFFICER: "/api/program-officer",
   },
 
   HEADERS: {
@@ -29,7 +31,6 @@ const API_CONFIG = {
   },
 
   TIMEOUT: 30000,
-
 };
 
 export default API_CONFIG;

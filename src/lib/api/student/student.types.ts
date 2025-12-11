@@ -47,8 +47,6 @@ export interface RegisterStudentRequest {
   enrollmentDate?: string;
 }
 
-// Update payload (used by forms) still works with IDs but we can mirror the optional names
-// if you plan to support name-based updates later.
 export interface UpdateStudentRequest {
   firstName: string;
   middleName: string;
@@ -62,7 +60,6 @@ export interface UpdateStudentRequest {
   sectionName?: string;
 }
 
-// Helper types for dropdowns
 export interface Program {
   id: number;
   name: string;
@@ -78,4 +75,53 @@ export interface Section {
   id: number;
   name: string;
   programId: number;
+}
+
+export interface StudentCourse {
+  enrollmentId: number;
+  courseOfferingId: number;
+  courseCode: string;
+  courseTitle: string;
+  sectionName: string;
+  contactHours: number;
+  instructorName: string;
+  semesterName: string;
+  status: string;
+  currentGrade?: number;
+  letterGrade?: string;
+}
+
+export interface StudentAssessment {
+  assessmentName: string;
+  type: string;
+  weight: number;
+  maxScore: number;
+  scored: number | null;
+  status: "GRADED" | "PENDING";
+}
+
+export interface StudentAttendance {
+  date: string;
+  status: "PRESENT" | "ABSENT" | "LATE" | "EXCUSED";
+  remarks?: string;
+}
+
+export interface StudentCourseDetail {
+  enrollmentId: number;
+  courseTitle: string;
+  courseCode: string;
+  instructorName: string;
+  totalGrade: number;
+  maxPossibleGrade?: number;
+  letterGrade?: string; 
+  gradePoint?: number;
+  assessments: StudentAssessment[];
+  attendance: StudentAttendance[];
+}
+
+export interface StudentDashboardStats {
+  semesterGPA: number;
+  cumulativeGPA: number;
+  totalCreditsEarned: number;
+  currentSemesterCredits: number;
 }
