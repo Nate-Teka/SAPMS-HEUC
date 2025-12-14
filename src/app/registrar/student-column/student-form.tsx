@@ -48,6 +48,7 @@ const registerSchema = z.object({
 
 const updateSchema = z.object({
   firstName: z.string().min(2, "First name is required"),
+  middleName: z.string().optional(),
   lastName: z.string().min(2, "Last name is required"),
   email: z.string().email("Invalid email address"),
   programId: z.coerce.number().positive("Program is required"),
@@ -67,11 +68,11 @@ interface StudentFormProps {
 export const StudentForm: React.FC<StudentFormProps> = ({
   mode,
   initialData,
-    onSubmit,
-    isPending,
-    onClose,
+  onSubmit,
+  isPending,
+  onClose,
 }) => {
-    const isEdit = mode === "edit";
+  const isEdit = mode === "edit";
   const schema = isEdit ? updateSchema : registerSchema;
   type FormValues = z.infer<typeof schema>;
 
@@ -79,6 +80,7 @@ export const StudentForm: React.FC<StudentFormProps> = ({
     if (isEdit && initialData) {
       return {
         firstName: initialData.firstName,
+        middleName: initialData.middleName,
         lastName: initialData.lastName,
         email: initialData.email,
         programId: initialData.programId,
@@ -116,7 +118,7 @@ export const StudentForm: React.FC<StudentFormProps> = ({
 
   const filteredPrograms = React.useMemo(() => {
     if (!programs) return [];
-    if (isEdit) return programs; 
+    if (isEdit) return programs;
     if (!watchedDeptId) return [];
     return programs.filter((p) => p.departmentId === watchedDeptId);
   }, [programs, watchedDeptId, isEdit]);
@@ -124,7 +126,8 @@ export const StudentForm: React.FC<StudentFormProps> = ({
   const filteredSections = React.useMemo(() => {
     if (!sections || !watchedProgId || !watchedYear) return [];
     return sections.filter(
-      (s) => s.programId === watchedProgId && (s as any).yearLevel === watchedYear
+      (s) =>
+        s.programId === watchedProgId && (s as any).yearLevel === watchedYear
     );
   }, [sections, watchedProgId, watchedYear]);
 
@@ -170,6 +173,19 @@ export const StudentForm: React.FC<StudentFormProps> = ({
           />
           <FormField
             control={form.control}
+            name="middleName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Middle Name *</FormLabel>
+                <FormControl>
+                  <Input placeholder="Kebede" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
             name="lastName"
             render={({ field }) => (
               <FormItem>
@@ -181,23 +197,7 @@ export const StudentForm: React.FC<StudentFormProps> = ({
               </FormItem>
             )}
           />
-
-          {!isEdit && (
-            <FormField
-              control={form.control}
-              name="middleName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Middle Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Bikila" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-
+          
           <FormField
             control={form.control}
             name="email"
@@ -220,15 +220,15 @@ export const StudentForm: React.FC<StudentFormProps> = ({
                 <FormItem>
                   <FormLabel>Department *</FormLabel>
                   <Select
-  onValueChange={(value) => {
-    const numericValue = Number(value);
-    field.onChange(numericValue);
-    form.setValue("programId", undefined as any);
-    form.setValue("sectionId", undefined as any);
-  }}
-  value={field.value ? String(field.value) : undefined}
-  disabled={isLoadingDepts}
->
+                    onValueChange={(value) => {
+                      const numericValue = Number(value);
+                      field.onChange(numericValue);
+                      form.setValue("programId", undefined as any);
+                      form.setValue("sectionId", undefined as any);
+                    }}
+                    value={field.value ? String(field.value) : undefined}
+                    disabled={isLoadingDepts}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select department" />
@@ -249,37 +249,37 @@ export const StudentForm: React.FC<StudentFormProps> = ({
           )}
 
           <FormField
-  control={form.control}
-  name="programId"
-  render={({ field }) => (
-    <FormItem>
-      <FormLabel>Program *</FormLabel>
-      <Select
-        onValueChange={(value) => {
-          const numericValue = Number(value);
-          field.onChange(numericValue);
-          form.setValue("sectionId", undefined as any); // only reset section
-        }}
-        value={field.value ? String(field.value) : undefined}
-        disabled={isLoadingProgs || (!isEdit && !watchedDeptId)}
-      >
-        <FormControl>
-          <SelectTrigger>
-            <SelectValue placeholder="Select program" />
-          </SelectTrigger>
-        </FormControl>
-        <SelectContent>
-          {filteredPrograms?.map((p) => (
-            <SelectItem key={p.id} value={String(p.id)}>
-              {p.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <FormMessage />
-    </FormItem>
-  )}
-/>
+            control={form.control}
+            name="programId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Program *</FormLabel>
+                <Select
+                  onValueChange={(value) => {
+                    const numericValue = Number(value);
+                    field.onChange(numericValue);
+                    form.setValue("sectionId", undefined as any);
+                  }}
+                  value={field.value ? String(field.value) : undefined}
+                  disabled={isLoadingProgs || (!isEdit && !watchedDeptId)}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select program" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {filteredPrograms?.map((p) => (
+                      <SelectItem key={p.id} value={String(p.id)}>
+                        {p.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <FormField
             control={form.control}
             name="yearLevel"
@@ -374,4 +374,4 @@ export const StudentForm: React.FC<StudentFormProps> = ({
       </form>
     </Form>
   );
-}
+};

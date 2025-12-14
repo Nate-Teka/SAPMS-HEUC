@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Search,
+  Lock, // ✅ Imported Lock icon
 } from "lucide-react";
 import { Toaster } from "sonner";
 
@@ -25,7 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogClose,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -44,38 +44,24 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
 
-// --- Data Table & Columns ---
+import { EditOfferingDialog } from "./EditOfferingDialog";
+
 import { DataTable } from "../course-management/data-table";
-import { columns } from "./columns";
+import { getColumns } from "./columns";
 
-// --- Hooks & Types ---
 import { useCurrentUser } from "@/lib/api/auth/auth.hooks";
-import {
-  useGetAllSemesters,
-  useGetCurrentSemester,
-} from "@/lib/api/academic-semester/academic-semester.hooks";
+import { useGetCurrentSemester } from "@/lib/api/academic-semester/academic-semester.hooks";
 import { useGetDepartmentCourses } from "@/lib/api/course/course.hooks";
 import { useGetInstructorsByDepartment } from "@/lib/api/instructor/instructor.hooks";
 import { useGetSections } from "@/lib/api/section/section.hooks";
 import {
   useGetOfferingsBySemester,
-  useCreateCourseOffering,
   useCreateBulkCourseOffering,
 } from "@/lib/api/courseOffering/course-offering.hooks";
-import { Course } from "@/lib/api/course/course.types";
-import { Instructor } from "@/lib/api/instructor/instructor.types";
-import { SectionResponse } from "@/lib/api/section/section.types";
-import { CourseOfferingRequest } from "@/lib/api/courseOffering/courseOffering.types";
+import { CourseOfferingResponse } from "@/lib/api/courseOffering/courseOffering.types";
 
 const bulkOfferingFormSchema = z.object({
   academicSemesterId: z.coerce.number().positive("Semester is required"),
@@ -104,8 +90,9 @@ export default function CourseOfferingPage() {
   >(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
+  const [editingOffering, setEditingOffering] =
+    React.useState<CourseOfferingResponse | null>(null);
 
-  // --- Data Fetching ---
   const {
     data: semesters = [],
     currentSemesterId,
@@ -113,6 +100,9 @@ export default function CourseOfferingPage() {
   } = useGetCurrentSemester();
   const { data: offerings = [], isLoading: isLoadingOfferings } =
     useGetOfferingsBySemester(selectedSemesterId!);
+
+  const selectedSemester = semesters?.find((s) => s.id === selectedSemesterId);
+  const isArchived = selectedSemester?.status === "ARCHIVED";
 
   React.useEffect(() => {
     if (selectedSemesterId) return;
@@ -141,25 +131,37 @@ export default function CourseOfferingPage() {
     };
   }, [offerings]);
 
-  // Loading/Error Guards
-  if (isLoadingUser)
+  const tableColumns = React.useMemo(
+    () => getColumns((offering) => setEditingOffering(offering), isArchived),
+    [isArchived]
+  );
+
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted || isLoadingUser) {
     return (
       <div className="h-screen flex items-center justify-center">
         <Loader2 className="animate-spin h-8 w-8 text-primary" />
       </div>
     );
-  if (!departmentId)
+  }
+
+  if (!departmentId) {
     return (
       <div className="p-8 text-red-500 font-bold">
         Access Denied: No Department Assigned
       </div>
     );
+  }
 
   return (
     <div className="container mx-auto space-y-8">
       <Toaster position="top-center" richColors />
 
-      {/* --- Page Header --- */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
@@ -169,15 +171,34 @@ export default function CourseOfferingPage() {
             Plan and assign courses for the academic semester.
           </p>
         </div>
+
+        {/* ✅ Updated Create Dialog with Disabled Prop */}
         <CreateOfferingDialog
           departmentId={departmentId}
           selectedSemesterId={selectedSemesterId}
           isOpen={isCreateModalOpen}
           onOpenChange={setIsCreateModalOpen}
+          disabled={isArchived} // Pass disabled state
         />
       </div>
 
       <Separator />
+
+      {/* ✅ NEW: Read-Only Banner */}
+      {isArchived && (
+        <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-md flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+          <Lock className="h-5 w-5 text-amber-600" />
+          <div>
+            <p className="text-sm font-medium text-amber-800">
+              Read-Only Mode Active
+            </p>
+            <p className="text-xs text-amber-700">
+              This semester is archived. You can view course offerings but
+              cannot create, edit, or delete them.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* --- Metrics Overview --- */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -211,11 +232,9 @@ export default function CourseOfferingPage() {
         />
       </div>
 
-      {/* --- Main Content Area --- */}
       <Card className="border-none shadow-sm bg-background">
         <CardHeader className="px-4 pt-0 pb-4">
           <div className="flex items-center gap-4 p-4 bg-muted/40 rounded-lg border">
-            {/* Semester Selector */}
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold uppercase text-muted-foreground">
                 Semester
@@ -231,7 +250,8 @@ export default function CourseOfferingPage() {
                 <SelectContent>
                   {semesters?.map((sem) => (
                     <SelectItem key={sem.id} value={sem.id.toString()}>
-                      {sem.name} {sem.isCurrent && "(Current)"}
+                      {sem.name} {sem.isCurrent && "(Current)"}{" "}
+                      {sem.status === "ARCHIVED" && "🔒"}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -265,7 +285,7 @@ export default function CourseOfferingPage() {
             </div>
           ) : (
             <DataTable
-              columns={columns}
+              columns={tableColumns}
               data={offerings}
               filterColumnId="courseTitle"
               filterPlaceholder="Filter courses..."
@@ -273,6 +293,16 @@ export default function CourseOfferingPage() {
           )}
         </CardContent>
       </Card>
+
+      {editingOffering && (
+        <EditOfferingDialog
+          open={!!editingOffering}
+          onOpenChange={(open) => {
+            if (!open) setEditingOffering(null);
+          }}
+          offering={editingOffering}
+        />
+      )}
     </div>
   );
 }
@@ -294,12 +324,13 @@ function StatCard({ title, value, icon: Icon, color, bg }: any) {
   );
 }
 
-// --- CREATE DIALOG ---
+// --- UPDATED CREATE DIALOG WRAPPER ---
 interface CreateOfferingDialogProps {
   departmentId: number;
   selectedSemesterId: number | null;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  disabled?: boolean; // ✅ Added prop
 }
 
 function CreateOfferingDialog({
@@ -307,7 +338,23 @@ function CreateOfferingDialog({
   selectedSemesterId,
   isOpen,
   onOpenChange,
+  disabled = false,
 }: CreateOfferingDialogProps) {
+  // ✅ If disabled, render a disabled button and don't render the dialog content
+  if (disabled) {
+    return (
+      <Button
+        disabled
+        size="lg"
+        variant="outline"
+        className="gap-2 opacity-60 cursor-not-allowed"
+      >
+        <Lock className="h-4 w-4" />
+        Plan New Offering
+      </Button>
+    );
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
@@ -420,170 +467,227 @@ function CreateOfferingForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        
         {/* Course & Hours Inputs */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <FormField
-                control={form.control}
-                name="courseId"
-                render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Select Course</FormLabel>
-                    <Select onValueChange={(v) => {
-                        field.onChange(Number(v));
-                        form.setValue("assignments", []); 
-                    }}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Choose course..." /></SelectTrigger></FormControl>
-                        <SelectContent>
-                            {deptCourses?.content.map((c) => (
-                                <SelectItem key={c.id} value={c.id.toString()}>{c.title} ({c.courseCode})</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
-            
-            <FormField
-                control={form.control}
-                name="contactHours"
-                render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Weekly Contact Hours</FormLabel>
-                    <FormControl>
-                        <Input type="number" min={1} {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
+          <FormField
+            control={form.control}
+            name="courseId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Select Course</FormLabel>
+                <Select
+                  onValueChange={(v) => {
+                    field.onChange(Number(v));
+                    form.setValue("assignments", []);
+                  }}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose course..." />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {deptCourses?.content.map((c) => (
+                      <SelectItem key={c.id} value={c.id.toString()}>
+                        {c.title} ({c.courseCode})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="contactHours"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Weekly Contact Hours</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={1}
+                    {...field}
+                    onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
 
         {/* --- SCROLLABLE SECTION SELECTION --- */}
         <div className="space-y-3">
-            <h4 className="text-sm font-medium">Select Target Sections</h4>
-            {!watchedCourseId ? (
-                <div className="text-sm text-muted-foreground italic">Please select a course first.</div>
-            ) : applicableSections.length === 0 ? (
-                <div className="text-sm text-red-500">No sections found for this program.</div>
-            ) : (
-                // FIX: Added max-height, border, and scroll
-                <div className="max-h-[200px] overflow-y-auto border rounded-md p-2 bg-muted/5">
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                        {applicableSections.map((section) => {
-                            const isSelected = currentAssignments.some(a => a.sectionId === section.id);
-                            return (
-                                <div key={section.id} 
-                                     className={`flex items-center space-x-2 border p-3 rounded-md transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-background hover:bg-muted/50'}`}>
-                                    <Checkbox 
-                                        id={`sec-${section.id}`}
-                                        checked={isSelected}
-                                        onCheckedChange={(checked) => handleSectionToggle(section.id, checked === true)}
-                                    />
-                                    <label htmlFor={`sec-${section.id}`} className="text-sm cursor-pointer font-medium leading-none w-full">
-                                        {section.name} <span className="text-xs text-muted-foreground block mt-0.5">(Year {section.yearLevel})</span>
-                                    </label>
-                                </div>
-                            );
-                        })}
+          <h4 className="text-sm font-medium">Select Target Sections</h4>
+          {!watchedCourseId ? (
+            <div className="text-sm text-muted-foreground italic">
+              Please select a course first.
+            </div>
+          ) : applicableSections.length === 0 ? (
+            <div className="text-sm text-red-500">
+              No sections found for this program.
+            </div>
+          ) : (
+            // FIX: Added max-height, border, and scroll
+            <div className="max-h-[200px] overflow-y-auto border rounded-md p-2 bg-muted/5">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {applicableSections.map((section) => {
+                  const isSelected = currentAssignments.some(
+                    (a) => a.sectionId === section.id
+                  );
+                  return (
+                    <div
+                      key={section.id}
+                      className={`flex items-center space-x-2 border p-3 rounded-md transition-colors ${
+                        isSelected
+                          ? "bg-primary/10 border-primary"
+                          : "bg-background hover:bg-muted/50"
+                      }`}
+                    >
+                      <Checkbox
+                        id={`sec-${section.id}`}
+                        checked={isSelected}
+                        onCheckedChange={(checked) =>
+                          handleSectionToggle(section.id, checked === true)
+                        }
+                      />
+                      <label
+                        htmlFor={`sec-${section.id}`}
+                        className="text-sm cursor-pointer font-medium leading-none w-full"
+                      >
+                        {section.name}{" "}
+                        <span className="text-xs text-muted-foreground block mt-0.5">
+                          (Year {section.yearLevel})
+                        </span>
+                      </label>
                     </div>
-                </div>
-            )}
-            {form.formState.errors.assignments && (
-                <p className="text-sm font-medium text-destructive">{form.formState.errors.assignments.message}</p>
-            )}
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {form.formState.errors.assignments && (
+            <p className="text-sm font-medium text-destructive">
+              {form.formState.errors.assignments.message}
+            </p>
+          )}
         </div>
 
         {/* --- SCROLLABLE INSTRUCTOR ASSIGNMENT --- */}
         {currentAssignments.length > 0 && (
-            <div className="space-y-3 animate-in fade-in slide-in-from-top-2">
-                <h4 className="text-sm font-medium">Assign Instructors</h4>
-                
-                {/* FIX: Added max-height and scroll here too */}
-                <div className="border rounded-md divide-y max-h-[300px] overflow-y-auto bg-background">
-                    {currentAssignments.map((assignment, index) => {
-                        const section = applicableSections.find(s => s.id === assignment.sectionId);
-                        return (
-                            <div key={assignment.sectionId} className="flex items-center justify-between p-3 hover:bg-muted/10">
-                                <div className="font-medium text-sm">
-                                    {section?.name} 
-                                    <span className="text-xs text-muted-foreground ml-2 px-2 py-0.5 bg-muted rounded-full">
-                                        Year {section?.yearLevel}
-                                    </span>
-                                </div>
-                                <div className="w-[250px]">
-                                    <FormField
-                                        control={form.control}
-                                        name={`assignments.${index}.instructorId`}
-                                        render={({ field }) => (
-                                            <FormItem className="space-y-0">
-                                                <Select onValueChange={field.onChange} value={field.value?.toString()}>
-                                                    <FormControl>
-                                                        <SelectTrigger className="h-9">
-                                                            <SelectValue placeholder="Select Instructor" />
-                                                        </SelectTrigger>
-                                                    </FormControl>
-                                                    <SelectContent>
-                                                        {instructors?.map((i) => (
-                                                            <SelectItem key={i.id} value={i.id.toString()}>
-                                                                {i.firstName} {i.lastName}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
+          <div className="space-y-3 animate-in fade-in slide-in-from-top-2">
+            <h4 className="text-sm font-medium">Assign Instructors</h4>
+
+            {/* FIX: Added max-height and scroll here too */}
+            <div className="border rounded-md divide-y max-h-[300px] overflow-y-auto bg-background">
+              {currentAssignments.map((assignment, index) => {
+                const section = applicableSections.find(
+                  (s) => s.id === assignment.sectionId
+                );
+                return (
+                  <div
+                    key={assignment.sectionId}
+                    className="flex items-center justify-between p-3 hover:bg-muted/10"
+                  >
+                    <div className="font-medium text-sm">
+                      {section?.name}
+                      <span className="text-xs text-muted-foreground ml-2 px-2 py-0.5 bg-muted rounded-full">
+                        Year {section?.yearLevel}
+                      </span>
+                    </div>
+                    <div className="w-[250px]">
+                      <FormField
+                        control={form.control}
+                        name={`assignments.${index}.instructorId`}
+                        render={({ field }) => (
+                          <FormItem className="space-y-0">
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="h-9">
+                                  <SelectValue placeholder="Select Instructor" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {instructors?.map((i) => (
+                                  <SelectItem
+                                    key={i.id}
+                                    value={i.id.toString()}
+                                  >
+                                    {i.firstName} {i.lastName}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+          </div>
         )}
 
         <FormField
-            control={form.control}
-            name="yearLevels"
-            render={() => (
+          control={form.control}
+          name="yearLevels"
+          render={() => (
             <FormItem>
-                <FormLabel className="mb-2 block">Target Year Levels (Metadata)</FormLabel>
-                <div className="flex flex-wrap gap-4 p-3 border rounded-md bg-muted/5">
-                    {allYearLevels.map((year) => (
-                        <FormField
-                            key={year}
-                            control={form.control}
-                            name="yearLevels"
-                            render={({ field }) => (
-                            <FormItem className="flex items-center space-x-2 space-y-0">
-                                <FormControl>
-                                    <Checkbox
-                                        checked={field.value?.includes(year)}
-                                        onCheckedChange={(checked) => {
-                                            return checked
-                                                ? field.onChange([...field.value, year])
-                                                : field.onChange(field.value?.filter((v) => v !== year));
-                                        }}
-                                    />
-                                </FormControl>
-                                <FormLabel className="font-normal cursor-pointer text-sm">Year {year}</FormLabel>
-                            </FormItem>
-                            )}
-                        />
-                    ))}
-                </div>
-                <FormMessage />
+              <FormLabel className="mb-2 block">
+                Target Year Levels (Metadata)
+              </FormLabel>
+              <div className="flex flex-wrap gap-4 p-3 border rounded-md bg-muted/5">
+                {allYearLevels.map((year) => (
+                  <FormField
+                    key={year}
+                    control={form.control}
+                    name="yearLevels"
+                    render={({ field }) => (
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value?.includes(year)}
+                            onCheckedChange={(checked) => {
+                              return checked
+                                ? field.onChange([...field.value, year])
+                                : field.onChange(
+                                    field.value?.filter((v) => v !== year)
+                                  );
+                            }}
+                          />
+                        </FormControl>
+                        <FormLabel className="font-normal cursor-pointer text-sm">
+                          Year {year}
+                        </FormLabel>
+                      </FormItem>
+                    )}
+                  />
+                ))}
+              </div>
+              <FormMessage />
             </FormItem>
-            )}
+          )}
         />
 
         <DialogFooter>
-            <Button type="submit" disabled={isPending || currentAssignments.length === 0} className="w-full sm:w-auto">
-                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isPending ? "Creating Offerings..." : `Create ${currentAssignments.length} Offerings`}
-            </Button>
+          <Button
+            type="submit"
+            disabled={isPending || currentAssignments.length === 0}
+            className="w-full sm:w-auto"
+          >
+            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isPending
+              ? "Creating Offerings..."
+              : `Create ${currentAssignments.length} Offerings`}
+          </Button>
         </DialogFooter>
       </form>
     </Form>

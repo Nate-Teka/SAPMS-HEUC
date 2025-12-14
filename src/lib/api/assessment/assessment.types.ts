@@ -1,6 +1,6 @@
 export interface AssessmentResponse {
   id: number;
-  courseId: number;
+  courseOfferingId: number;
   name: string;
   type: string;
   maxScore: number;
@@ -12,7 +12,7 @@ export interface AssessmentResponse {
 }
 
 export interface AssessmentRequest {
-  courseId: number;
+  courseOfferingId: number
   name: string;
   type: string; 
   maxScore: number;

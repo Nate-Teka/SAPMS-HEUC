@@ -81,7 +81,7 @@ export default function InstructorAssessmentsPage() {
       {selectedCourseId && selectedCourse ? (
         <div className="border-t pt-6">
           <AssessmentManager 
-            courseId={selectedCourse.courseId} 
+            courseOfferingId={selectedCourse.id} 
             courseCode={selectedCourse.courseCode}
             isInstructor={true} 
           />

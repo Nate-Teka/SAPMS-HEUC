@@ -7,7 +7,10 @@ import {
   PagedResponse,
   StudentSearchResult,
   CourseOfferingSearchResult,
+  RegistrarDashboardStats,
 } from "./registrar.types";
+
+const {REGISTRAR} = API_CONFIG.ENDPOINTS
 
 export const searchStudents = async (
   query: string
@@ -20,7 +23,12 @@ export const searchStudents = async (
   // Assuming the API returns a PagedResponse, we just want the content
   return response.data.content;
 };
-
+export const registrarApi = {
+  getDashboardStats: async (): Promise<RegistrarDashboardStats> => {
+    const response = await apiClient.get<RegistrarDashboardStats>(`${REGISTRAR}/stats`);
+    return response.data;
+  },
+};
 /**
  * Uploads the course schedule Excel file.
  * @param file The Excel file (.xlsx) to upload

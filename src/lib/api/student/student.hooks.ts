@@ -11,9 +11,11 @@ import {
   getSections,
   getMyCourses,
   getCourseDetail,
-  getStudentStats
+  getStudentStats,
+  studentApi,
+  promoteStudents,
 } from "./student.api";
-import { RegisterStudentRequest, UpdateStudentRequest, StudentCourse } from "./student.types";
+import { RegisterStudentRequest, UpdateStudentRequest, StudentCourse, BatchPromoteRequest } from "./student.types";
 
 export const useGetStudents = (page: number, size: number, search: string) => {
   return useQuery(
@@ -23,6 +25,36 @@ export const useGetStudents = (page: number, size: number, search: string) => {
       keepPreviousData: true,
     } as any
   );
+};
+
+export const usePromoteStudents = (onSuccess?: () => void) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: BatchPromoteRequest) => promoteStudents(data),
+    onSuccess: (message) => {
+      toast.success("Promotion Successful", { description: message });
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      if (onSuccess) onSuccess();
+    },
+    onError: (error: any) => {
+      toast.error("Promotion Failed", {
+        description: error.response?.data?.message || "Could not promote students.",
+      });
+    },
+  });
+};
+
+export const useGetStudentSchedule = () => {
+  return useQuery({
+    queryKey: ["student-schedule"],
+    queryFn: studentApi.getSchedule,
+  });
+};
+
+export const useDownloadTranscript = () => {
+  return useMutation({
+    mutationFn: studentApi.downloadTranscript,
+  });
 };
 
 export const useGetMyCourses = () => {
@@ -132,6 +164,13 @@ export const useDeleteStudent = () => {
           "An unknown error occurred.",
       });
     },
+  });
+};
+
+export const useGetAcademicHistory = () => {
+  return useQuery({
+    queryKey: ["student-history"],
+    queryFn: studentApi.getAcademicHistory,
   });
 };
 

@@ -1,19 +1,29 @@
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import apiClient from "../client";
 import { toast } from "sonner";
 import {
   importSchedule,
   enrollStudent,
   searchStudents,
   searchCourseOfferings,
+  registrarApi,
 } from "./registrar.api";
-import { EnrollStudentRequest } from "./registrar.types";
+import { EnrollStudentRequest, RegistrarDashboardStats} from "./registrar.types";
 
 export const useSearchStudents = (query: string) => {
   return useQuery({
     queryKey: ["searchStudents", query],
     queryFn: () => searchStudents(query),
-    enabled: !!query, // only depends on query now
+    enabled: !!query, 
     staleTime: 1000 * 60,
+  });
+};
+
+export const useGetRegistrarStats = () => {
+  return useQuery<RegistrarDashboardStats>({
+    queryKey: ["registrar", "dashboardStats"],
+    queryFn: registrarApi.getDashboardStats,
+    refetchInterval: 60 * 1000, 
   });
 };
 
@@ -71,3 +81,4 @@ export const useEnrollStudent = () => {
     },
   });
 };
+

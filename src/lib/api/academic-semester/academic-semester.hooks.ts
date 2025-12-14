@@ -1,8 +1,10 @@
 // @src/lib/api/academic-semester/academic-semester.hooks.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { academicSemesterApi } from "./academic-semester.api";
-import { AcademicSemesterPayload, AcademicSemester } from "./academic-semester.types";
+import apiClient from "../client";
+import { AcademicSemesterPayload, AcademicSemester, RolloverRequest } from "./academic-semester.types";
 import React from "react";
+import  {toast} from "sonner";
 
 const ACADEMIC_SEMESTERS_KEY = ["academicSemesters"];
 
@@ -62,5 +64,21 @@ export const useDeleteSemester = () => {
   return useMutation({
     mutationFn: academicSemesterApi.deleteSemester,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["academicSemesters"] }),
+  });
+};
+
+export const useRolloverSemester = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: RolloverRequest) => {
+      await apiClient.post("/api/academic-semesters/rollover", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["semesters"] });
+      toast.success("Courses rolled over successfully!");
+    },
+    onError: (error) => {
+      toast.error("Failed to rollover courses. Check server logs.");
+    }
   });
 };

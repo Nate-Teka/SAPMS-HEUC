@@ -54,6 +54,17 @@ export const useGetClassList = (offeringId: number) => {
   });
 };
 
+export const useSubmitFinalGrades = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: instructorApi.submitFinalGrades,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["instructor-courses"] });
+    },
+  });
+};
+
 export const useGetInstructorStats = () => {
   return useQuery({
     queryKey: ["instructor", "stats"],

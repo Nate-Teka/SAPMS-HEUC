@@ -11,20 +11,52 @@ const { COURSE_OFFERINGS } = API_CONFIG.ENDPOINTS;
 
 export const courseOfferingApi = {
   getOfferingsBySemester: async (
-  semesterId: number
-): Promise<CourseOfferingResponse[]> => {
-  const response = await apiClient.get<CourseOfferingResponse[]>(
-    `${COURSE_OFFERINGS}/by-semester/${semesterId}`
-  );
-  return response.data;
-},
+    semesterId: number
+  ): Promise<CourseOfferingResponse[]> => {
+    const response = await apiClient.get<CourseOfferingResponse[]>(
+      `${COURSE_OFFERINGS}/by-semester/${semesterId}`
+    );
+    return response.data;
+  },
 
-createBulkOfferings: async (
+  createBulkOfferings: async (
     data: BulkCourseOfferingRequest
   ): Promise<CourseOfferingResponse[]> => {
-    // Assuming backend endpoint is: /api/course-offerings/bulk-create
     const response = await apiClient.post<CourseOfferingResponse[]>(
-      `${COURSE_OFFERINGS}/bulk-create`, 
+      `${COURSE_OFFERINGS}/bulk-create`,
+      data
+    );
+    return response.data;
+  },
+
+  getOfferingsByCourseAndSemester: async (
+    semesterId: number,
+    courseId: number
+  ): Promise<CourseOfferingResponse[]> => {
+    
+    const response = await apiClient.get<CourseOfferingResponse[]>(
+      `${COURSE_OFFERINGS}`, 
+      { params: { academicSemesterId: semesterId, courseId } }
+    );
+    return response.data; 
+  },
+
+  bulkUpdateOfferings: async (
+    data: BulkCourseOfferingRequest
+  ): Promise<CourseOfferingResponse[]> => {
+    const response = await apiClient.put<CourseOfferingResponse[]>(
+      `${COURSE_OFFERINGS}/bulk`,
+      data
+    );
+    return response.data;
+  },
+
+  updateOffering: async (
+    id: number,
+    data: CourseOfferingRequest
+  ): Promise<CourseOfferingResponse> => {
+    const response = await apiClient.put<CourseOfferingResponse>(
+      `${COURSE_OFFERINGS}/${id}`,
       data
     );
     return response.data;

@@ -24,6 +24,7 @@ const API_CONFIG = {
     USERS: "/api/users",
     ROOMS: "/api/rooms",
     PROGRAMOFFICER: "/api/program-officer",
+    REGISTRAR: "/api/registrar",
   },
 
   HEADERS: {

@@ -16,6 +16,7 @@ import { SidebarTrigger } from "./ui/sidebar";
 import BreadcrumbNavbar from "./BreadcrumbNavbar";
 import { Separator } from "./ui/separator";
 import { useCurrentUser, useLogout } from "@/lib/api/auth/auth.hooks";
+import { NotificationBell } from "./NotificationBell";
 
 const Navbar = () => {
   const { theme, setTheme } = useTheme();
@@ -29,6 +30,7 @@ const Navbar = () => {
       </div>
 
       <div className="flex items-center gap-4">
+        <NotificationBell/>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="icon">

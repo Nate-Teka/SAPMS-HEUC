@@ -41,3 +41,13 @@ export interface PagedResponse<T> {
   totalPages: number;
   number: number; 
 }
+
+export interface RegistrarDashboardStats {
+  currentSemesterId: number;
+  currentSemesterName: string;
+  semesterStatus: string;
+  totalActiveOfferings: number;
+  totalEnrolledStudents: number;
+  studentsWithPendingGrades: number;
+  semesterProgressPercentage: number;
+}

@@ -30,7 +30,6 @@ export interface StudentPage {
   number: number;
 }
 
-// RegisterStudentRequest matches the API but now allows supplying either IDs or names.
 export interface RegisterStudentRequest {
   studentId: string;
   firstName: string;
@@ -113,7 +112,7 @@ export interface StudentCourseDetail {
   instructorName: string;
   totalGrade: number;
   maxPossibleGrade?: number;
-  letterGrade?: string; 
+  letterGrade?: string;
   gradePoint?: number;
   assessments: StudentAssessment[];
   attendance: StudentAttendance[];
@@ -125,3 +124,38 @@ export interface StudentDashboardStats {
   totalCreditsEarned: number;
   currentSemesterCredits: number;
 }
+
+export interface StudentScheduleItem {
+  day: string;
+  courseCode: string;
+  courseTitle: string;
+  time: string;
+  room: string;
+  instructor: string;
+}
+
+export interface SemesterRecord {
+  semesterId: number;
+  semesterName: string;
+  year: number;
+  status: "ACTIVE" | "ARCHIVED" | "PLANNED";
+  semesterGPA: number;
+  semesterCredits: number;
+  courses: StudentCourse[];
+}
+
+export interface AcademicHistory {
+  studentName: string;
+  studentId: string;
+  cumulativeGPA: number;
+  totalCreditsEarned: number;
+  semesters: SemesterRecord[];
+}
+
+export interface BatchPromoteRequest {
+  programId: number;
+  currentYearLevel: number;
+  nextYearLevel: number;
+  isGraduating: boolean;
+}
+

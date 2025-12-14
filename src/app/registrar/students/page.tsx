@@ -10,12 +10,13 @@ import {
   useGetPrograms,
 } from "@/lib/api/student/student.hooks";
 import { useGetSections } from "@/lib/api/section/section.hooks";
-import { useGetDepartments } from "@/lib/api/department/department.hooks"; // Add this hook
+import { useGetDepartments } from "@/lib/api/department/department.hooks";
 import {
   Student,
   RegisterStudentRequest,
   UpdateStudentRequest,
 } from "@/lib/api/student/student.types";
+import { PromoteStudentsDialog } from "./PromoteStudentsDialog";
 import { getColumns, StudentColumnActions } from "../student-column/column";
 import { DataTable } from "../student-column/student-table";
 import { Button } from "@/components/ui/button";
@@ -69,14 +70,12 @@ export default function StudentManagementPage() {
   const [isBulkModalOpen, setIsBulkModalOpen] = React.useState(false);
   const [selectedStudent, setSelectedStudent] = React.useState<Student | null>(null);
 
-  // Filters
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<string>("ALL");
   const [departmentFilter, setDepartmentFilter] = React.useState<string>("ALL");
   const [debouncedSearch] = useDebounce(search, 500);
   const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: 10 });
 
-  // Data Fetching
   const { data: pageData, isLoading: isLoadingStudents } = useGetStudents(
     pagination.pageIndex,
     pagination.pageSize,
@@ -84,13 +83,11 @@ export default function StudentManagementPage() {
   );
   const { data: programs = [] } = useGetPrograms();
   const { data: sections = [] } = useGetSections();
-  const { data: departments = [] } = useGetDepartments(); // Fetch departments
+  const { data: departments = [] } = useGetDepartments(); 
 
   type StudentsPage = { content: Student[]; totalPages: number };
   const pageDataTyped = pageData as StudentsPage | undefined;
   
-  // Client-side filtering for Department/Status if backend doesn't support it yet
-  // Ideally, these params should go to the API. For now, we filter locally or rely on API updates later.
   const allStudents = pageDataTyped?.content ?? [];
   
   const filteredStudents = React.useMemo(() => {
@@ -103,7 +100,6 @@ export default function StudentManagementPage() {
 
   const pageCount = pageDataTyped?.totalPages ?? 0;
 
-  // Real-time Stats
   const stats = React.useMemo(() => {
     return { 
         total: pageDataTyped?.content.length || 0,
@@ -116,7 +112,6 @@ export default function StudentManagementPage() {
   const { mutate: updateStudent, isPending: isUpdating } = useUpdateStudent();
   const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
 
-  // Handlers
   const handleAddSubmit = (data: RegisterStudentRequest) => {
     registerStudent(data, { onSuccess: () => setIsAddModalOpen(false) });
   };
@@ -162,7 +157,6 @@ export default function StudentManagementPage() {
   return (
     <div className="flex flex-col p-6 space-y-6 animate-in fade-in duration-500">
       
-      {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Student Registry</h1>
@@ -172,13 +166,13 @@ export default function StudentManagementPage() {
           <Button variant="outline" onClick={() => setIsBulkModalOpen(true)} className="gap-2 bg-background">
             <Upload className="h-4 w-4" /> Import CSV
           </Button>
+          <PromoteStudentsDialog/>
           <Button onClick={() => setIsAddModalOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" /> Add Student
           </Button>
         </div>
       </div>
 
-      {/* Stat Cards */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="border shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -214,10 +208,8 @@ export default function StudentManagementPage() {
 
       <Separator />
 
-      {/* Main Content */}
       <Card className="border shadow-sm bg-background">
         <CardContent className="p-0">
-            {/* Toolbar */}
             <div className="flex flex-col xl:flex-row items-center justify-between p-4 gap-4 border-b bg-muted/5">
                 <div className="relative w-full xl:w-96">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -233,7 +225,6 @@ export default function StudentManagementPage() {
                 </div>
                 
                 <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
-                    {/* Department Filter */}
                     <div className="w-full sm:w-[200px]">
                         <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
                             <SelectTrigger className="h-9 bg-background border-dashed shadow-sm">
@@ -251,7 +242,6 @@ export default function StudentManagementPage() {
                         </Select>
                     </div>
 
-                    {/* Status Filter */}
                     <div className="w-full sm:w-[150px]">
                         <Select value={statusFilter} onValueChange={setStatusFilter}>
                             <SelectTrigger className="h-9 bg-background border-dashed shadow-sm">
@@ -270,8 +260,6 @@ export default function StudentManagementPage() {
                     </div>
                 </div>
             </div>
-
-            {/* Table */}
             {isLoadingStudents ? (
                 <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                     <Loader2 className="h-8 w-8 animate-spin mb-2" />
@@ -290,7 +278,6 @@ export default function StudentManagementPage() {
         </CardContent>
       </Card>
 
-      {/* Modals (Keep existing imports/logic) */}
       <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>

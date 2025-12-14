@@ -27,7 +27,6 @@ export const useUser = (id: number) => {
   });
 };
 
-// --- FIX: Added optional onSuccessCallback parameter ---
 export const useCreateUser = (onSuccessCallback?: () => void) => {
   const queryClient = useQueryClient();
   
@@ -39,7 +38,6 @@ export const useCreateUser = (onSuccessCallback?: () => void) => {
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
       
-      // Execute the callback (closes the modal)
       if (onSuccessCallback) {
         onSuccessCallback();
       }

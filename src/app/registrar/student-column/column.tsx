@@ -40,7 +40,7 @@ export const getColumns = (
     header: "Full Name",
     cell: ({ row }) => {
       const student = row.original;
-      return `${student.firstName} ${student.lastName}`;
+      return `${student.firstName} ${student.middleName} ${student.lastName}`;
     },
   },
   {

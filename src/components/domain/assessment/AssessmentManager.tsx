@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
-  useGetCourseAssessments,
+  useGetOfferingAssessments,
   useCreateAssessment,
   useDeleteAssessment,
 } from "@/lib/api/assessment/assessment.hooks";
@@ -34,26 +34,26 @@ import {
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
-import { Trash2, Plus, Lock } from "lucide-react"; // Added Lock icon
+import { Trash2, Plus, Lock } from "lucide-react"; 
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 interface AssessmentManagerProps {
-  courseId: number;
-  courseCode: string; // For display
-  isInstructor?: boolean; // Flag to change behavior
+  courseOfferingId: number; 
+  courseCode: string;
+  isInstructor?: boolean;
 }
 
 type AssessmentFormValues = {
   name: string;
   type: string;
   maxScore: number;
-  weightPercent: number; // User inputs 20 for 20%
+  weightPercent: number;
 };
 
-export default function AssessmentManager({ courseId, courseCode, isInstructor = true }: AssessmentManagerProps) {
+export default function AssessmentManager({ courseOfferingId, courseCode, isInstructor = true }: AssessmentManagerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { data: assessments, isLoading } = useGetCourseAssessments(courseId);
+  const { data: assessments, isLoading } = useGetOfferingAssessments(courseOfferingId);
   
   const { mutate: createAssessment, isPending: isCreating } = useCreateAssessment(() => {
     setIsOpen(false);
@@ -63,28 +63,27 @@ export default function AssessmentManager({ courseId, courseCode, isInstructor =
   const { mutate: deleteAssessment } = useDeleteAssessment();
 
   const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm<AssessmentFormValues>({
-    defaultValues: { type: "Quiz" } // Default to Quiz for instructors
+    defaultValues: { type: "Quiz" } 
   });
 
-  // Calculate Totals
   const totalWeightDecimal = assessments?.reduce((sum, a) => sum + a.weight, 0) || 0;
   const totalWeightPercent = Math.round(totalWeightDecimal * 100);
   const isFull = totalWeightPercent >= 100;
 
   const onSubmit = (data: AssessmentFormValues) => {
-    // Instructor Logic: Cannot exceed 100% total
+    
     if (totalWeightPercent + Number(data.weightPercent) > 100) {
         toast.error("Total weight cannot exceed 100%");
         return;
     }
 
     createAssessment({
-      courseId,
+      courseOfferingId, 
       name: data.name,
       type: data.type,
       maxScore: Number(data.maxScore),
-      weight: Number(data.weightPercent) / 100, // Convert 20 -> 0.2
-      isBase: !isInstructor, // Instructors create non-base assessments
+      weight: Number(data.weightPercent) / 100,
+      isBase: !isInstructor,
       description: isInstructor ? "Instructor created assessment" : "Core Department Assessment",
     });
   };
@@ -104,7 +103,6 @@ export default function AssessmentManager({ courseId, courseCode, isInstructor =
   return (
     <div className="flex flex-col p-6 md:p-8 space-y-8 animate-in fade-in duration-500 w-full">
 
-      {/* 1. Header & Stats */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight">Assessments & Grading</h2>
@@ -113,7 +111,6 @@ export default function AssessmentManager({ courseId, courseCode, isInstructor =
           </p>
         </div>
         
-        {/* Weight Progress Bar */}
         <div className="w-full md:w-64 space-y-2">
           <div className="flex justify-between text-sm">
             <span className="font-medium">Allocated Weight</span>
@@ -128,7 +125,6 @@ export default function AssessmentManager({ courseId, courseCode, isInstructor =
         </div>
       </div>
 
-      {/* 2. Assessment List Card */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-4 border-b">
           <div>

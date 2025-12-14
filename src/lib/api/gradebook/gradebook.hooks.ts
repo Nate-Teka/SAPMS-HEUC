@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api/client";
-import { GradebookData, SaveScoreRequest } from "./gradebook.types";
+import { GradebookData, SaveScoreRequest, CreateGradeChangeRequest } from "./gradebook.types";
 import { toast } from "sonner";
 
 const BASE_URL = "/api/gradebook";
@@ -13,6 +13,28 @@ export const useGetGradebook = (offeringId: number) => {
       return res.data;
     },
     enabled: !!offeringId,
+  });
+};
+
+export const useRequestGradeChange = (onSuccess?: () => void) => {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (data: CreateGradeChangeRequest) => {
+      const response = await apiClient.post("/api/grades/requests", data);
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("Request Submitted", {
+        description: "Your grade change request has been sent to the Department Head."
+      });
+      if (onSuccess) onSuccess();
+    },
+    onError: (error: any) => {
+      toast.error("Request Failed", {
+        description: error.response?.data?.message || "Could not submit request."
+      });
+    },
   });
 };
 

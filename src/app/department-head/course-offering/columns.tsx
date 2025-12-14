@@ -3,7 +3,14 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { CourseOfferingResponse } from "@/lib/api/courseOffering/courseOffering.types";
 import { Button } from "@/components/ui/button";
-import { ArrowUpDown, MoreHorizontal } from "lucide-react";
+import {
+  ArrowUpDown,
+  MoreHorizontal,
+  Pencil,
+  CalendarClock,
+  Trash2,
+  Lock,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,11 +19,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
 
-export const columns: ColumnDef<CourseOfferingResponse>[] = [ // <-- FIX: Use full response
+// ✅ CHANGE: Export a function that accepts isArchived
+export const getColumns = (
+  onEdit: (offering: CourseOfferingResponse) => void,
+  isArchived: boolean = false // Default to false if not provided
+): ColumnDef<CourseOfferingResponse>[] => [
   {
-   
-    accessorKey: "courseTitle", 
+    accessorKey: "courseTitle",
     header: ({ column }) => {
       return (
         <Button
@@ -29,19 +40,21 @@ export const columns: ColumnDef<CourseOfferingResponse>[] = [ // <-- FIX: Use fu
       );
     },
     cell: ({ row }) => (
-        <div className="font-medium">
-          <div>{row.original.courseTitle}</div>
-          <div className="text-xs text-muted-foreground">{row.original.courseCode}</div>
+      <div className="font-medium">
+        <div>{row.original.courseTitle}</div>
+        <div className="text-xs text-muted-foreground">
+          {row.original.courseCode}
         </div>
+      </div>
     ),
   },
   {
-    accessorKey: "creditHour", 
-    header: "Credit. Hr",
+    accessorKey: "creditHour",
+    header: "Cr. Hr",
   },
   {
-    accessorKey: "contactHours", 
-    header: "Contact. Hr",
+    accessorKey: "contactHours",
+    header: "Cont. Hr",
   },
   {
     accessorKey: "sectionName",
@@ -60,15 +73,32 @@ export const columns: ColumnDef<CourseOfferingResponse>[] = [ // <-- FIX: Use fu
         </Button>
       );
     },
+    cell: ({ row }) => {
+      const name = row.original.instructorName;
+      return (
+        <span className={name === "TBD" ? "text-muted-foreground italic" : ""}>
+          {name}
+        </span>
+      );
+    },
   },
   {
     accessorKey: "status",
     header: "Status",
+    cell: ({ row }) => {
+      const status = row.original.status;
+      return (
+        <Badge variant={status === "ACTIVE" ? "primary" : "secondary"}>
+          {status}
+        </Badge>
+      );
+    },
   },
   {
     id: "actions",
     cell: ({ row }) => {
-      // (Your actions logic is fine)
+      const offering = row.original;
+
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -79,15 +109,44 @@ export const columns: ColumnDef<CourseOfferingResponse>[] = [ // <-- FIX: Use fu
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem>View/Edit Details</DropdownMenuItem>
-            <DropdownMenuItem>Manage Schedule</DropdownMenuItem>
+
+            <DropdownMenuItem
+              onClick={() => onEdit(offering)}
+              disabled={isArchived}
+            >
+              {isArchived ? (
+                <Lock className="mr-2 h-4 w-4 opacity-50" />
+              ) : (
+                <Pencil className="mr-2 h-4 w-4" />
+              )}
+              View/Edit Details
+            </DropdownMenuItem>
+
+            <DropdownMenuItem disabled={isArchived}>
+              {isArchived ? (
+                <Lock className="mr-2 h-4 w-4 opacity-50" />
+              ) : (
+                <CalendarClock className="mr-2 h-4 w-4" />
+              )}
+              Manage Schedule
+            </DropdownMenuItem>
+
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive">
+
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              disabled={isArchived}
+            >
+              {isArchived ? (
+                <Lock className="mr-2 h-4 w-4 opacity-50" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
               Delete Offering
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      )
+      );
     },
   },
 ];

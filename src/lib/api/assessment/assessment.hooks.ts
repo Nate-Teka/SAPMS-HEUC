@@ -6,9 +6,10 @@ import { toast } from "sonner";
 const BASE_URL = "/api/assessments";
 
 const assessmentApi = {
-  getByCourse: async (courseId: number) => {
+  
+  getByOffering: async (offeringId: number) => {
     const response = await apiClient.get<{ content: AssessmentResponse[] }>(
-      `${BASE_URL}/by-course/${courseId}`
+      `${BASE_URL}/by-offering/${offeringId}`
     );
     return response.data.content; 
   },
@@ -23,12 +24,11 @@ const assessmentApi = {
   },
 };
 
-
-export const useGetCourseAssessments = (courseId: number) => {
+export const useGetOfferingAssessments = (offeringId: number) => {
   return useQuery({
-    queryKey: ["assessments", "course", courseId],
-    queryFn: () => assessmentApi.getByCourse(courseId),
-    enabled: !!courseId,
+    queryKey: ["assessments", "offering", offeringId],
+    queryFn: () => assessmentApi.getByOffering(offeringId),
+    enabled: !!offeringId,
   });
 };
 

@@ -1,5 +1,3 @@
-// /config/menu/menuConfig.ts
-// /config/menu/menuConfig.ts
 import {
   LayoutDashboard,
   Users,
@@ -20,10 +18,8 @@ import {
   Bell,
   ShieldCheck,
   CalendarCheck,
-}
-  from "lucide-react"
+} from "lucide-react";
 
-// System Admin Menu Items (UPDATED)
 export const systemAdminMenuItems = [
   { title: "Dashboard", icon: "LayoutDashboard", url: "/admin" },
   {
@@ -37,18 +33,16 @@ export const systemAdminMenuItems = [
   },
   {
     title: "Department Management",
-    icon: "Building2", // 🏢 clear icon for departments
+    icon: "Building2", 
     items: [
       { title: "Create Department", url: "/admin/departments/create" }, // UI for POST /api/departments
-      { title: "Manage Departments", url: "/admin/departments" },       // List, edit, delete departments
+      { title: "Manage Departments", url: "/admin/departments" }, // List, edit, delete departments
     ],
   },
-    {
+  {
     title: "Program Management",
-    icon: "Briefcase", 
-    items: [
-      { title: "Manage Programs", url: "/admin/programs" },
-    ],
+    icon: "Briefcase",
+    items: [{ title: "Manage Programs", url: "/admin/programs" }],
   },
   {
     title: "Security",
@@ -74,15 +68,13 @@ export const systemAdminMenuItems = [
       { title: "Email Templates", url: "/admin/notifications/email-templates" },
     ],
   },
-]
+];
 
-// --- ✅ REGISTRAR MENU (UPDATED) ---
-// Based on the APIs for Enrollment and Excel Import
 export const registrarMenuItems = [
   { title: "Dashboard", icon: "LayoutDashboard", url: "/registrar" },
   {
     title: "Student Management",
-    icon: "Users", // For managing people
+    icon: "Users", 
     items: [
       { title: "Student Roster", url: "/registrar/students" }, // View/add/edit students
       { title: "Enroll Student", url: "/registrar/enroll" }, // UI for API: POST /api/enrollments/registrar
@@ -90,14 +82,14 @@ export const registrarMenuItems = [
   },
   {
     title: "Section Management",
-    icon: "Layers", // For "offerings"
+    icon: "Layers", 
     items: [
       { title: "Section Roster", url: "/registrar/sections" }, // View/add/edit students
     ],
   },
   {
     title: "Academic Scheduling",
-    icon: "Layers", // For "offerings"
+    icon: "Layers", 
     items: [
       { title: "Course Schedule", url: "/registrar/schedule" }, // View all created CourseOfferings
       { title: "Academic Semester", url: "/registrar/semesters" }, // UI for API: POST /api/course-offerings/import
@@ -109,7 +101,7 @@ export const instructorMenuItems = [
   { title: "Dashboard", icon: "LayoutDashboard", url: "/instructor" },
   {
     title: "My Classes",
-    icon: "BookOpen", 
+    icon: "BookOpen",
     items: [
       { title: "Active Courses", url: "/instructor/courses" }, // The main list of classes
       { title: "Course History", url: "/instructor/courses/history" }, // Previous semesters
@@ -119,20 +111,17 @@ export const instructorMenuItems = [
     title: "Classroom Tools",
     icon: "ClipboardList",
     items: [
-      { title: "Attendance Tracker", url: "/instructor/attendance" }, 
-      { title: "Gradebooks", url: "/instructor/gradebook" },          
-      { title: "Assessments", url: "/instructor/modality-builder" },       
+      { title: "Attendance Tracker", url: "/instructor/attendance" },
+      { title: "Gradebooks", url: "/instructor/gradebook" },
+      { title: "Assessments", url: "/instructor/modality-builder" },
     ],
   },
   {
     title: "Schedule",
     icon: "CalendarDays",
-    items: [
-      { title: "My Schedule", url: "/instructor/schedule" }, 
-    ],
+    items: [{ title: "My Schedule", url: "/instructor/schedule" }],
   },
 ];
-
 
 export const studentMenuItems = [
   { title: "Dashboard", icon: "LayoutDashboard", url: "/student" },
@@ -140,12 +129,12 @@ export const studentMenuItems = [
     title: "My Academics",
     icon: "GraduationCap",
     items: [
-      { title: "My Grades", url: "/student/grades" }, 
-      { title: "My Attendance", url: "/student/attendance" }, 
+      { title: "My Grades", url: "/student/grades" },
+      { title: "My Attendance", url: "/student/attendance" },
+      { title: "Academic History", url: "/student/history" },
     ],
   },
 ];
-
 
 export const departmentHeadMenuItems = [
   { title: "Dashboard", icon: "LayoutDashboard", url: "/department-head" },
@@ -154,24 +143,30 @@ export const departmentHeadMenuItems = [
     icon: "BookOpen",
     items: [
       { title: "Manage Programs", url: "/department-head/programs" },
-    { title: "Manage Courses", url: "/department-head/course-management" }, 
-    { title: "Manage Assessments", url: "/department-head/assessments" },
-    { title: "Course Offering", url: "/department-head/course-offering" }, 
-   ],
+      { title: "Manage Courses", url: "/department-head/course-management" },
+      { title: "Manage Assessments", url: "/department-head/assessments" },
+      { title: "Course Offering", url: "/department-head/course-offering" },
+    ],
   },
   {
     title: "Faculty",
     icon: "Users",
-    items: [
-      { title: "Instructors", url: "/department-head/faculty" },
-    ],
+    items: [{ title: "Instructors", url: "/department-head/faculty" }],
   },
   {
     title: "Reporting",
     icon: "ChartBar",
     items: [
-      { title: "Student Performance", url: "/department-head/reports/performance" },
+      {
+        title: "Student Performance",
+        url: "/department-head/reports/performance",
+      },
     ],
+  },
+  {
+    title: "Requests",
+    icon: "ClipboardList", 
+    url: "/department-head/requests",
   },
 ];
 
@@ -180,22 +175,16 @@ export const programOfficerMenuItems = [
   {
     title: "Scheduling",
     icon: "CalendarCheck",
-    items: [
-      { title: "Schedule Manager", url: "/program-officer/scheduler" }, 
-    ],
+    items: [{ title: "Schedule Manager", url: "/program-officer/scheduler" }],
   },
   {
     title: "Room Management",
     icon: "BookOpen",
-    items: [
-      { title: "Rooms", url: "/program-officer/room-management" },
-    ],
+    items: [{ title: "Rooms", url: "/program-officer/room-management" }],
   },
   {
     title: "Instructors Attendance",
     icon: "FileText",
-    items: [
-      { title: "Attendance", url: "/program-officer/attendance" },
-    ],
+    items: [{ title: "Attendance", url: "/program-officer/attendance" }],
   },
 ];

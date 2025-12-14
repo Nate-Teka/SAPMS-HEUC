@@ -80,7 +80,7 @@ export default function ManageAssessmentsPage() {
       <div className="h-px bg-border" />
 
       <AssessmentManager 
-        courseId={courseId} 
+        courseOfferingId={courseId} 
         courseCode={course?.courseCode || ""} 
       />
     </div>

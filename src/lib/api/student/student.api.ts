@@ -10,7 +10,10 @@ import {
   Section,
   StudentCourse,
   StudentCourseDetail,
-  StudentDashboardStats
+  StudentDashboardStats,
+  StudentScheduleItem,
+  AcademicHistory,
+  BatchPromoteRequest,
 } from "./student.types";
 
 const { STUDENTS, DEPARTMENTS, PROGRAMS, SECTIONS } = API_CONFIG.ENDPOINTS;
@@ -24,6 +27,35 @@ export const getStudents = async (
     params: { page, size, search: search || null },
   });
   return response.data;
+};
+
+export const studentApi = {
+  downloadTranscript: async (): Promise<Blob> => {
+    const response = await apiClient.get(
+      `${STUDENTS}/transcript/download`,
+      { responseType: "blob" }
+    );
+    return response.data;
+  },
+
+  getSchedule: async (): Promise<StudentScheduleItem[]> => {
+    const { data } = await apiClient.get<StudentScheduleItem[]>(
+      `${STUDENTS}/schedule`
+    );
+    return data;
+  },
+
+  getAcademicHistory: async (): Promise<AcademicHistory> => {
+    const { data } = await apiClient.get<AcademicHistory>(
+      `${STUDENTS}/history`
+    );
+    return data;
+  },
+};
+
+export const promoteStudents = async (data: BatchPromoteRequest): Promise<string> => {
+  const response = await apiClient.post(`${STUDENTS}/promote`, data);
+  return response.data; 
 };
 
 export const registerStudent = async (

@@ -73,4 +73,10 @@ export const instructorApi = {
       console.error("Failed to download report", e);
     }
   },
+
+  submitFinalGrades: async (courseId: number): Promise<void> => {
+    await apiClient.post(
+      `${INSTRUCTOR}/courses/${courseId}/grades/submit`
+    );
+  },
 };
