@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   useGetGradebook,
@@ -16,26 +16,38 @@ import {
   CheckCircle,
   Lock,
   FileEdit,
+  GraduationCap,
+  Users,
+  ScrollText,
+  Calculator,
+  Search,
+  AlertCircle, // <--- 1. Import new icon
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { instructorApi } from "@/lib/api/instructor/instructor.api";
-import { useSubmitFinalGrades } from "@/lib/api/instructor/instructor.hooks";
+import {
+  useSubmitFinalGrades,
+  useGetInstructorCourses,
+} from "@/lib/api/instructor/instructor.hooks";
 import { RequestGradeChangeDialog } from "@/components/domain/gradebook/RequestGradeChangeDialog";
 import { toast } from "sonner";
+import { Separator } from "@/components/ui/separator";
 
 export default function GradebookPage() {
   const params = useParams();
   const router = useRouter();
   const offeringId = Number(params.id);
 
+  // Data Fetching
+  const { data: courses } = useGetInstructorCourses();
+  const currentCourse = courses?.find((c) => c.id === offeringId);
   const { data: gradebook, isLoading } = useGetGradebook(offeringId);
-  const { mutate: submitGrades, isPending: isSubmitting } =
-    useSubmitFinalGrades();
+  const { mutate: submitGrades, isPending: isSubmitting } = useSubmitFinalGrades();
   const { mutate: saveScore } = useSaveScore();
+
+  // State
   const [localScores, setLocalScores] = useState<Record<string, string>>({});
-
-  const isArchived = gradebook?.semesterStatus === "ARCHIVED";
-
+  const [searchQuery, setSearchQuery] = useState("");
   const [requestData, setRequestData] = React.useState<{
     enrollmentId: number;
     assessmentId: number;
@@ -45,12 +57,16 @@ export default function GradebookPage() {
     maxScore: number;
   } | null>(null);
 
+  const isArchived = gradebook?.semesterStatus === "ARCHIVED";
+
+  // -- Handlers --
+
   const handleSubmitGrades = () => {
     if (!window.confirm("Are you sure you want to submit final grades?"))
       return;
 
     submitGrades(offeringId, {
-      onSuccess: () => toast.success("Final grades submitted"),
+      onSuccess: () => toast.success("Final grades submitted successfully"),
       onError: () => toast.error("Could not submit grades"),
     });
   };
@@ -84,150 +100,244 @@ export default function GradebookPage() {
     maxScore: number
   ) => {
     if (isArchived) return;
-
     const key = `${enrollmentId}-${assessmentId}`;
     const valueStr = localScores[key];
 
-    if (valueStr === "" || valueStr === undefined) return; // Ignore empty
+    if (valueStr === "" || valueStr === undefined) return;
 
     const value = parseFloat(valueStr);
-
     if (isNaN(value) || value < 0) {
-      toast.error("Invalid Score", {
-        description: "Score must be a positive number.",
-      });
+      toast.error("Invalid Score", { description: "Must be a positive number" });
       return;
     }
     if (value > maxScore) {
-      toast.error("Invalid Score", {
-        description: `Score cannot exceed max of ${maxScore}.`,
-      });
+      toast.error("Invalid Score", { description: `Max score is ${maxScore}` });
       return;
     }
 
-    saveScore({
-      enrollmentId,
-      assessmentId,
-      score: value,
-    });
+    saveScore({ enrollmentId, assessmentId, score: value });
   };
 
+  // --- 2. Calculate At Risk Students Logic ---
+  const atRiskCount = useMemo(() => {
+    if (!gradebook) return 0;
+    return gradebook.rows.reduce((count: number, row: any) => {
+      let total = 0;
+      let hasScore = false;
+      gradebook.columns.forEach((col: any) => {
+        const val = parseFloat(localScores[`${row.enrollmentId}-${col.assessmentId}`] || "0");
+        if (!isNaN(val)) {
+          total += val;
+          if (localScores[`${row.enrollmentId}-${col.assessmentId}`]) hasScore = true;
+        }
+      });
+      // Consider "At Risk" if total is less than 50 (and they have at least one grade)
+      return (hasScore && total < 50) ? count + 1 : count;
+    }, 0);
+  }, [gradebook, localScores]);
+
+
+  // -- Loading State --
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex h-screen w-full flex-col items-center justify-center gap-2">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground animate-pulse">Loading Gradebook...</p>
       </div>
     );
   }
 
-  if (!gradebook) return <div>Course not found.</div>;
+  if (!gradebook) return <div className="p-8 text-center text-muted-foreground">Course not found.</div>;
+
+  // Filter rows based on search
+  const filteredRows = gradebook.rows.filter((row: any) =>
+    row.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    row.studentIdString.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
-    <div className="w-full flex flex-col p-6 space-y-6 animate-in fade-in duration-500">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}>
-            <ArrowLeft className="h-5 w-5" />
+    <div className="flex h-full w-full flex-col space-y-6 p-6 animate-in fade-in duration-500">
+      
+      {/* --- TOP BAR: Title & Actions --- */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={() => router.back()}>
+            <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              {gradebook.courseName} Gradebook
-            </h1>
-            <p className="text-muted-foreground">
-              {gradebook.sectionName} • {gradebook.rows.length} Students
+          
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-foreground md:text-2xl">
+                {gradebook.courseName}
+              </h1>
+              {currentCourse && (
+                <Badge variant="secondary" className="hidden md:flex items-center gap-1 rounded-sm px-2 font-normal text-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 dark:text-indigo-300">
+                  <GraduationCap className="h-3 w-3" />
+                  {currentCourse.sectionYearLevel ? `Year ${currentCourse.sectionYearLevel}` : "Year TBD"}
+                </Badge>
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground flex items-center gap-2">
+              {gradebook.sectionName}
+              <span className="hidden md:inline">•</span>
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Badge variant="outline" className="text-sm py-1 px-3 bg-background">
-            Columns: {gradebook.columns.length}
-          </Badge>
+
+        <div className="flex items-center gap-2">
+           {/* Search Input */}
+           <div className="relative hidden md:block w-64 mr-2">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search student..."
+              className="pl-9 h-9 bg-background/50 border-muted-foreground/20 focus-visible:ring-primary/20"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
           <Button
             variant="outline"
             size="sm"
+            className="h-9 border-dashed"
             onClick={() => instructorApi.downloadGradeReport(offeringId)}
           >
-            <Download className="h-4 w-4 mr-2" />
-            Download Report
+            <Download className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+            Export
           </Button>
+          
+          <Separator orientation="vertical" className="h-6 mx-1" />
+
           <Button
             onClick={handleSubmitGrades}
             disabled={isSubmitting || isArchived}
+            size="sm"
             className={
               isArchived
-                ? "opacity-50 cursor-not-allowed"
-                : "bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+                ? "bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                : "bg-primary text-primary-foreground shadow-md hover:bg-primary/90 h-9"
             }
           >
             {isSubmitting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />
             ) : isArchived ? (
-              <Lock className="w-4 h-4" />
+              <Lock className="w-3.5 h-3.5 mr-2" />
             ) : (
-              <CheckCircle className="w-4 h-4" />
+              <CheckCircle className="w-3.5 h-3.5 mr-2" />
             )}
-            {isArchived ? "Grades Locked" : "Submit Final Grades"}
+            {isArchived ? "Finalized" : "Submit Grades"}
           </Button>
         </div>
       </div>
 
-      {isArchived && (
-        <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-md flex items-center gap-3">
-          <Lock className="h-5 w-5 text-amber-600" />
+      {/* --- STATS BAR --- */}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {/* Card 1: Students */}
+        <Card className="flex items-center gap-3 p-3 shadow-sm border-muted-foreground/10 bg-card/50">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
+            <Users className="h-4 w-4" />
+          </div>
           <div>
-            <p className="text-sm font-medium text-amber-800">Read-Only Mode</p>
-            <p className="text-xs text-amber-700">
-              This semester is archived. Grades cannot be modified directly.
-              <span className="font-semibold ml-1">
-                Click the edit icon inside a cell to request a change.
-              </span>
+            <p className="text-xs font-medium text-muted-foreground">Students</p>
+            <p className="text-lg font-bold text-foreground">{gradebook.rows.length}</p>
+          </div>
+        </Card>
+
+        {/* Card 2: Assessments */}
+        <Card className="flex items-center gap-3 p-3 shadow-sm border-muted-foreground/10 bg-card/50">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
+            <ScrollText className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Assessments</p>
+            <p className="text-lg font-bold text-foreground">{gradebook.columns.length}</p>
+          </div>
+        </Card>
+
+        {/* Card 3: Total Weight */}
+        <Card className="flex items-center gap-3 p-3 shadow-sm border-muted-foreground/10 bg-card/50">
+           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400">
+            <Calculator className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Total Weight</p>
+            <p className="text-lg font-bold text-foreground">
+               {gradebook.columns.reduce((acc: number, col: any) => acc + (col.weight * 100), 0).toFixed(0)}%
             </p>
+          </div>
+        </Card>
+
+        {/* --- 3. New Card: At Risk Students --- */}
+        <Card className="flex items-center gap-3 p-3 shadow-sm border-muted-foreground/10 bg-card/50">
+           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400">
+            <AlertCircle className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">At Risk</p>
+            <p className="text-lg font-bold text-foreground">
+               {atRiskCount} <span className="text-xs font-normal text-muted-foreground">students</span>
+            </p>
+          </div>
+        </Card>
+      </div>
+
+      {isArchived && (
+        <div className="flex items-center justify-center rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-400">
+          <div className="flex items-center gap-2">
+            <Lock className="h-4 w-4" />
+            <span className="text-sm font-semibold">Grades Locked</span>
           </div>
         </div>
       )}
 
-      <Card className="overflow-hidden border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left border-collapse">
-            <thead className="bg-muted/50 dark:bg-slate-900/50 text-muted-foreground">
-              <tr>
-                <th className="p-4 border-b border-r border-border w-[250px] min-w-[200px] sticky left-0 z-20 bg-muted/95 dark:bg-slate-900/95 backdrop-blur-sm shadow-[1px_0_0_0_rgba(0,0,0,0.1)] dark:shadow-[1px_0_0_0_rgba(255,255,255,0.1)]">
-                  Student Information
+      {/* --- THE GRADEBOOK TABLE --- */}
+      <Card className="flex-1 overflow-hidden border-border bg-background shadow-md">
+        <div className="relative h-full overflow-auto">
+          <table className="w-full text-sm border-collapse">
+            
+            {/* Table Header */}
+            <thead className="sticky top-0 z-40 bg-background/95 backdrop-blur-md">
+              <tr className="border-b border-border shadow-sm">
+                <th className="sticky left-0 z-50 min-w-[220px] max-w-[220px] border-r border-border bg-background/95 p-4 text-left font-semibold text-foreground backdrop-blur-md">
+                   Student
                 </th>
                 {gradebook.columns.map((col: any) => (
                   <th
                     key={col.assessmentId}
-                    className="p-3 border-b border-r border-border text-center min-w-[120px]"
+                    className="min-w-[110px] p-3 text-center"
                   >
-                    <div className="font-semibold text-foreground">
-                      {col.title}
-                    </div>
-                    <div className="text-xs text-muted-foreground font-normal">
-                      Max: {col.maxScore} ({(col.weight * 100).toFixed(0)}%)
+                    <div className="flex flex-col items-center justify-center gap-0.5">
+                      <span className="font-medium text-foreground text-xs uppercase tracking-wide">
+                        {col.title}
+                      </span>
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground font-mono">
+                        Max: {col.maxScore}
+                      </span>
                     </div>
                   </th>
                 ))}
-                <th className="p-3 border-b border-border text-center w-[100px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/20">
+                <th className="sticky right-0 z-40 w-[100px] border-l border-border bg-blue-50/80 p-3 text-center font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-400 backdrop-blur-md">
                   Total
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
-              {gradebook.rows.map((row: any) => (
+
+            {/* Table Body */}
+            <tbody className="divide-y divide-border/50">
+              {filteredRows.map((row: any) => (
                 <tr
                   key={row.enrollmentId}
-                  className="group hover:bg-muted/50 dark:hover:bg-slate-800/50 transition-colors"
+                  className="group transition-colors hover:bg-muted/40"
                 >
-                  <td className="p-4 border-r border-border sticky left-0 z-10 bg-background dark:bg-slate-950 group-hover:bg-muted/50 dark:group-hover:bg-slate-800/50 transition-colors">
-                    <div className="font-medium text-foreground">
-                      {row.fullName}
-                    </div>
-                    <div className="text-xs text-muted-foreground font-mono">
-                      {row.studentIdString}
+                  {/* Student Name Column (Sticky Left) */}
+                  <td className="sticky left-0 z-30 border-r border-border bg-background p-3 transition-colors group-hover:bg-muted/40 group-hover:text-primary">
+                    <div className="flex flex-col">
+                      <span className="font-medium text-foreground">{row.fullName}</span>
+                      <span className="text-xs text-muted-foreground font-mono">{row.studentIdString}</span>
                     </div>
                   </td>
 
+                  {/* Input Columns */}
                   {gradebook.columns.map((col: any) => {
                     const key = `${row.enrollmentId}-${col.assessmentId}`;
                     const currentVal = localScores[key];
@@ -235,22 +345,21 @@ export default function GradebookPage() {
                     return (
                       <td
                         key={col.assessmentId}
-                        className="p-2 border-r border-border text-center relative group/cell"
+                        className="relative p-0 text-center align-middle"
                       >
-                        <div className="flex items-center justify-center relative w-full">
+                        <div className="group/cell relative flex h-full w-full items-center justify-center p-1">
+                          
+                          {/* Modern Ghost Input */}
                           <Input
                             type="number"
                             disabled={isArchived}
-                            className={`w-20 text-center h-9 
-                                     bg-background dark:bg-slate-900 
-                                     border-input focus:ring-2 focus:ring-primary/20 focus:border-primary
-                                     transition-all ${
-                                       isArchived
-                                         ? "opacity-70 bg-muted/50 text-muted-foreground cursor-not-allowed"
-                                         : ""
-                                     }`}
+                            className={`h-9 w-20 border-transparent bg-transparent text-center font-mono shadow-none transition-all
+                              hover:border-input hover:bg-background focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/10
+                              ${!currentVal ? "text-muted-foreground/40" : "text-foreground font-medium"}
+                              ${isArchived ? "cursor-not-allowed opacity-70" : ""}
+                            `}
                             value={currentVal || ""}
-                            placeholder={isArchived ? "" : "-"}
+                            placeholder="-"
                             onChange={(e) =>
                               handleInputChange(
                                 row.enrollmentId,
@@ -267,6 +376,7 @@ export default function GradebookPage() {
                             }
                           />
 
+                          {/* Request Change Button (Archived Mode Only) */}
                           {isArchived && (
                             <button
                               onClick={() =>
@@ -279,11 +389,11 @@ export default function GradebookPage() {
                                   maxScore: col.maxScore,
                                 })
                               }
-                              className="absolute -right-2 top-1/2 -translate-y-1/2 translate-x-full opacity-0 group-hover/cell:opacity-100 transition-all 
-                                         text-muted-foreground hover:text-primary bg-background shadow-md border rounded-full p-2 z-10"
-                              title="Request Grade Change"
+                              className="absolute right-1 top-1/2 -translate-y-1/2 translate-x-2 opacity-0 transition-all duration-200 group-hover/cell:translate-x-0 group-hover/cell:opacity-100"
                             >
-                              <FileEdit className="w-3.5 h-3.5" />
+                              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-background shadow-sm border border-border hover:text-primary hover:border-primary">
+                                <FileEdit className="h-3 w-3" />
+                              </div>
                             </button>
                           )}
                         </div>
@@ -291,35 +401,45 @@ export default function GradebookPage() {
                     );
                   })}
 
-                  <td className="p-4 text-center font-bold text-foreground bg-blue-50/30 dark:bg-blue-900/10">
-                    {(() => {
+                  {/* Total Column (Sticky Right) */}
+                  <td className="sticky right-0 z-20 border-l border-border bg-blue-50/30 p-3 text-center font-mono font-bold text-foreground dark:bg-blue-900/10">
+                     {(() => {
                       let total = 0;
                       let hasScore = false;
                       gradebook.columns.forEach((col: any) => {
                         const val = parseFloat(
-                          localScores[
-                            `${row.enrollmentId}-${col.assessmentId}`
-                          ] || "0"
+                          localScores[`${row.enrollmentId}-${col.assessmentId}`] || "0"
                         );
                         if (!isNaN(val)) {
                           total += val;
-                          if (
-                            localScores[
-                              `${row.enrollmentId}-${col.assessmentId}`
-                            ]
-                          )
-                            hasScore = true;
+                          if (localScores[`${row.enrollmentId}-${col.assessmentId}`]) hasScore = true;
                         }
                       });
-                      return hasScore ? total.toFixed(1) : "-";
+                      
+                      const isLow = hasScore && total < 50; 
+                      return (
+                        <span className={isLow ? "text-red-600 dark:text-red-400" : "text-blue-700 dark:text-blue-400"}>
+                            {hasScore ? total.toFixed(1) : "-"}
+                        </span>
+                      );
                     })()}
                   </td>
                 </tr>
               ))}
+              
+              {filteredRows.length === 0 && (
+                <tr>
+                   <td colSpan={gradebook.columns.length + 2} className="h-24 text-center text-muted-foreground">
+                      No students found matching "{searchQuery}"
+                   </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
       </Card>
+
+      {/* Dialog */}
       {requestData && (
         <RequestGradeChangeDialog
           open={!!requestData}

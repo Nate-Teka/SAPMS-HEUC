@@ -584,13 +584,10 @@ function SchedulerDialog({ open, onOpenChange, offering }: { open: boolean, onOp
   );
 }
 
-// --- SMART ROW COMPONENT (Handles Availability Logic) ---
 function SmartScheduleRow({ index, control, remove, semesterId }: any) {
-  // We watch the values of THIS specific row to trigger the API
   const watchedDay = useWatch({ control, name: `scheduleSlots.${index}.day` });
   const watchedPeriods = useWatch({ control, name: `scheduleSlots.${index}.periods` });
 
-  // Fetch available rooms based on what the user typed
   const { data: availableRooms, isLoading: loadingRooms } = useGetAvailableRooms(
       semesterId, 
       watchedDay, 
@@ -600,7 +597,6 @@ function SmartScheduleRow({ index, control, remove, semesterId }: any) {
 
   return (
       <div className="grid grid-cols-12 gap-3 items-start animate-in slide-in-from-left-2 duration-300">
-          {/* Day Selector */}
           <div className="col-span-3">
               <Controller
                   control={control}
@@ -615,8 +611,6 @@ function SmartScheduleRow({ index, control, remove, semesterId }: any) {
                   )}
               />
           </div>
-
-          {/* Period Input */}
           <div className="col-span-3">
               <Controller
                   control={control}
@@ -627,7 +621,6 @@ function SmartScheduleRow({ index, control, remove, semesterId }: any) {
               />
           </div>
 
-          {/* Smart Room Selector */}
           <div className="col-span-5">
               <Controller
                   control={control}
@@ -663,8 +656,7 @@ function SmartScheduleRow({ index, control, remove, semesterId }: any) {
                   )}
               />
           </div>
-
-          {/* Delete Button */}
+          
           <div className="col-span-1 flex justify-center pt-1">
               <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full" onClick={() => remove(index)}>
                   <Trash2 className="h-4 w-4" />

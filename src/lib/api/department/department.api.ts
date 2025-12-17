@@ -1,8 +1,15 @@
 import apiClient from "../client";
 import API_CONFIG from "../config";
-import { Department, DepartmentRequest, SimpleUser } from "./department.types";
+import { Department, DepartmentRequest, SimpleUser, DeptCourse } from "./department.types";
 
 const { DEPARTMENTS } = API_CONFIG.ENDPOINTS;
+
+export const getDepartmentCourses = async (search?: string): Promise<DeptCourse[]> => {
+  const response = await apiClient.get<DeptCourse[]>("/api/department/courses", {
+    params: { search }
+  });
+  return response.data;
+};
 
 export const getDepartments = async (): Promise<Department[]> => {
   const response = await apiClient.get<Department[]>(DEPARTMENTS);

@@ -1,12 +1,19 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   useGetAttendanceSheet,
   useSaveAttendance,
 } from "@/lib/api/attendance/attendance.hooks";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { 
+  Card, 
+  CardContent, 
+  CardHeader, 
+  CardTitle,
+  CardDescription,
+  CardFooter
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,9 +25,16 @@ import {
   XCircle,
   AlertCircle,
   Check,
+  Calendar,
+  Search,
+  Users,
+  CheckSquare,
+  MoreHorizontal
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
 
 export default function AttendancePage() {
   const params = useParams();
@@ -31,24 +45,24 @@ export default function AttendancePage() {
     new Date().toISOString().split("T")[0]
   );
 
-  const [attendanceData, setAttendanceData] = useState<Record<number, string>>(
-    {}
-  );
+  const [attendanceData, setAttendanceData] = useState<Record<number, string>>({});
   const [remarksData, setRemarksData] = useState<Record<number, string>>({});
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const { data: sheet, isLoading } = useGetAttendanceSheet(
+  const { data: sheet, isLoading, isError } = useGetAttendanceSheet(
     offeringId,
     selectedDate
   );
+
   const { mutate: save, isPending: isSaving } = useSaveAttendance();
 
+  // --- Effects ---
   useEffect(() => {
     if (sheet) {
       const statusMap: Record<number, string> = {};
       const remarksMap: Record<number, string> = {};
 
       sheet.students.forEach((s) => {
-        // FIX: Removed '|| "PRESENT"' default. Now defaults to existing status or undefined/empty string
         statusMap[s.studentId] = s.status || "";
         remarksMap[s.studentId] = s.remarks || "";
       });
@@ -58,6 +72,7 @@ export default function AttendancePage() {
     }
   }, [sheet]);
 
+  // --- Handlers ---
   const handleSave = () => {
     const records = Object.entries(attendanceData)
       .filter(([_, status]) => status !== "")
@@ -74,6 +89,27 @@ export default function AttendancePage() {
     });
   };
 
+  const markAllPresent = () => {
+    if (!sheet) return;
+    const newStatusMap = { ...attendanceData };
+    sheet.students.forEach(s => {
+       // Only mark if currently unmarked or empty to prevent accidental overwrites of absent
+       if (!newStatusMap[s.studentId]) {
+         newStatusMap[s.studentId] = "PRESENT";
+       }
+    });
+    setAttendanceData(newStatusMap);
+  };
+
+  // --- Derived State ---
+  const filteredStudents = useMemo(() => {
+    if (!sheet) return [];
+    return sheet.students.filter(student => 
+      student.studentName.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      student.studentIdString.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [sheet, searchQuery]);
+
   // Stats Calculation
   const stats = Object.values(attendanceData).reduce((acc, status) => {
     if (!status) {
@@ -84,212 +120,267 @@ export default function AttendancePage() {
     return acc;
   }, {} as Record<string, number>);
 
-  // If data is loading or empty, assume all are unmarked for the stats display
   const totalStudents = sheet?.students.length || 0;
-  const unmarkedCount =
-    totalStudents - ((stats["PRESENT"] || 0) + (stats["ABSENT"] || 0));
+  const unmarkedCount = totalStudents - ((stats["PRESENT"] || 0) + (stats["ABSENT"] || 0));
+  const attendanceRate = totalStudents > 0 ? ((stats["PRESENT"] || 0) / totalStudents) * 100 : 0;
+
+  // --- Loading / Error ---
+  if (isLoading) {
+    return (
+      <div className="flex h-[80vh] w-full flex-col items-center justify-center gap-3">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground animate-pulse">Loading class list...</p>
+      </div>
+    );
+  }
+
+  if (isError || !sheet) {
+    return (
+      <div className="flex h-[60vh] w-full flex-col items-center justify-center gap-4 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-900/20">
+          <MoreHorizontal className="h-8 w-8" />
+        </div>
+        <div className="max-w-md space-y-1">
+          <h3 className="text-xl font-semibold tracking-tight">System Error</h3>
+          <p className="text-muted-foreground">Could not load the attendance sheet.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col p-8 space-y-8 animate-in fade-in duration-500 w-full">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}>
+    <div className="flex min-h-screen w-full flex-col space-y-8 p-6 md:p-8 animate-in fade-in duration-500 bg-background/50 relative">
+      
+      {/* --- HEADER --- */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 border-b pb-6">
+        <div className="flex items-start gap-4">
+          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={() => router.back()}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
+              <CheckSquare className="h-8 w-8 text-primary" />
               Class Attendance
             </h1>
-            <p className="text-muted-foreground">
-              Record student presence for the session.
-            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 bg-card p-2 rounded-lg border border-border shadow-sm">
-          <Label className="text-sm font-medium text-muted-foreground pl-2">
-            Session Date:
-          </Label>
-          <Input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-40 border-0 focus-visible:ring-0 font-medium bg-transparent"
-          />
-        </div>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatBadge
-          label="Total"
-          count={totalStudents}
-          className="bg-muted text-foreground border-border"
-        />
-        <StatBadge
-          label="Present"
-          count={stats["PRESENT"] || 0}
-          className="bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900"
-          icon={<CheckCircle2 className="w-4 h-4" />}
-        />
-        <StatBadge
-          label="Absent"
-          count={stats["ABSENT"] || 0}
-          className="bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900"
-          icon={<XCircle className="w-4 h-4" />}
-        />
-        <StatBadge
-          label="Unmarked"
-          count={unmarkedCount}
-          className="bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900"
-          icon={<AlertCircle className="w-4 h-4" />}
-        />
-      </div>
-
-      {isLoading ? (
-        <div className="flex h-64 items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      ) : (
-        <Card className="border-border bg-card">
-          <CardHeader className="py-4 border-b border-border bg-muted/40">
-            <div className="flex justify-between gap-3 items-center">
-              <CardTitle className="text-base font-semibold">
-                Student List
-              </CardTitle>
-              <div className="text-sm">
-                {sheet?.sessionId ? (
-                  <Badge
-                    variant="outline"
-                    className="bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-400 dark:border-blue-900"
-                  >
-                    Saved
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="text-muted-foreground">
-                    New Session
-                  </Badge>
-                )}
+        <div className="flex flex-col sm:flex-row items-end sm:items-center gap-4 w-full md:w-auto">
+           {/* Date Picker Card */}
+           <div className="flex items-center gap-3 bg-card px-4 py-2 rounded-lg border shadow-sm">
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Session Date</span>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="bg-transparent border-none p-0 text-sm font-semibold focus:ring-0 text-foreground w-[130px]"
+                />
               </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="divide-y divide-border">
-              {sheet?.students.map((student) => (
-                <div
-                  key={student.studentId}
-                  className="flex flex-col md:flex-row md:items-center justify-between p-4 hover:bg-muted/30 transition-colors gap-4"
-                >
-                  {/* Student Info */}
-                  <div className="flex-1 min-w-[200px]">
-                    <div className="font-medium text-foreground">
+           </div>
+           
+           {/* Save Status Badge */}
+           {sheet.sessionId ? (
+              <Badge variant="outline" className="h-10 px-4 bg-blue-50 text-blue-700 border-blue-200 gap-2">
+                 <CheckCircle2 className="h-4 w-4" /> Saved
+              </Badge>
+           ) : (
+              <Badge variant="outline" className="h-10 px-4 bg-amber-50 text-amber-700 border-amber-200 gap-2">
+                 <AlertCircle className="h-4 w-4" /> Unsaved
+              </Badge>
+           )}
+        </div>
+      </div>
+
+      {/* --- STATS CARDS --- */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+         {/* Total Students */}
+         <Card className="bg-gradient-to-br from-slate-50 to-white dark:from-slate-900/50 dark:to-slate-900 border-slate-200 shadow-sm">
+            <CardHeader className="p-4 pb-2">
+               <CardTitle className="text-sm font-medium text-muted-foreground">Total Students</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+               <div className="text-2xl font-bold flex items-center gap-2">
+                  {totalStudents}
+                  <Users className="h-4 w-4 text-slate-400" />
+               </div>
+            </CardContent>
+         </Card>
+
+         {/* Present */}
+         <Card className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-900/20 dark:to-emerald-950/10 border-emerald-100 dark:border-emerald-900 shadow-sm">
+            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
+               <CardTitle className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Present</CardTitle>
+               <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+               <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">{stats["PRESENT"] || 0}</div>
+               <Progress value={attendanceRate} className="h-1.5 mt-2 bg-emerald-100 [&>div]:bg-emerald-500" />
+            </CardContent>
+         </Card>
+
+         {/* Absent */}
+         <Card className="bg-gradient-to-br from-red-50 to-white dark:from-red-900/20 dark:to-red-950/10 border-red-100 dark:border-red-900 shadow-sm">
+            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
+               <CardTitle className="text-sm font-medium text-red-600 dark:text-red-400">Absent</CardTitle>
+               <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+               <div className="text-2xl font-bold text-red-700 dark:text-red-400">{stats["ABSENT"] || 0}</div>
+               <div className="text-xs text-red-600/60 mt-2 font-medium">
+                  {totalStudents > 0 ? (((stats["ABSENT"] || 0) / totalStudents) * 100).toFixed(0) : 0}% Rate
+               </div>
+            </CardContent>
+         </Card>
+
+         {/* Unmarked */}
+         <Card className={`bg-gradient-to-br from-amber-50 to-white dark:from-amber-900/20 dark:to-amber-950/10 border-amber-100 dark:border-amber-900 shadow-sm transition-all ${unmarkedCount > 0 ? 'ring-2 ring-amber-500/20' : 'opacity-60'}`}>
+            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
+               <CardTitle className="text-sm font-medium text-amber-600 dark:text-amber-400">Unmarked</CardTitle>
+               <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            </CardHeader>
+            <CardContent className="p-4 pt-0">
+               <div className="text-2xl font-bold text-amber-700 dark:text-amber-400">{unmarkedCount}</div>
+               <p className="text-xs text-amber-600/60 mt-2 font-medium">Pending action</p>
+            </CardContent>
+         </Card>
+      </div>
+
+      {/* --- ACTION BAR & SEARCH --- */}
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 py-2">
+         <div className="relative w-full sm:w-72">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search student..."
+              className="pl-9 bg-background"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+         </div>
+         <Button variant="secondary" onClick={markAllPresent} className="w-full sm:w-auto">
+            Mark Remaining Present
+         </Button>
+      </div>
+
+      {/* --- STUDENT LIST --- */}
+      <Card className="border-border shadow-sm overflow-hidden">
+        <div className="bg-muted/40 border-b px-6 py-3 flex justify-between items-center">
+            <h3 className="font-semibold text-sm text-foreground">Student Roster</h3>
+            <span className="text-xs text-muted-foreground">{filteredStudents.length} Students found</span>
+        </div>
+        <div className="divide-y divide-border">
+          {filteredStudents.map((student) => (
+            <div
+              key={student.studentId}
+              className="flex flex-col md:flex-row md:items-center justify-between p-4 hover:bg-muted/30 transition-colors gap-4 group"
+            >
+              {/* Student Info */}
+              <div className="flex items-center gap-4 min-w-[240px]">
+                 <div className="h-10 w-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
+                    {student.studentName.charAt(0)}
+                 </div>
+                 <div>
+                    <div className="font-medium text-foreground group-hover:text-primary transition-colors">
                       {student.studentName}
                     </div>
-                    <div className="text-sm text-muted-foreground font-mono">
+                    <div className="text-xs text-muted-foreground font-mono">
                       {student.studentIdString}
                     </div>
-                  </div>
+                 </div>
+              </div>
 
-                  {/* Status Radios */}
-                  <div className="flex-1 flex justify-end md:justify-end">
-                    <RadioGroup
-                      value={attendanceData[student.studentId] || ""}
-                      onValueChange={(val) =>
-                        setAttendanceData((prev) => ({
-                          ...prev,
-                          [student.studentId]: val,
-                        }))
-                      }
-                      className="flex items-center gap-3"
-                    >
-                      <StatusOption
-                        studentId={student.studentId}
-                        value="PRESENT"
-                        label="Present"
-                        // FIX: Use peer-data-[state=checked] selectors for visual feedback
-                        activeClass="peer-data-[state=checked]:bg-emerald-600 peer-data-[state=checked]:text-white peer-data-[state=checked]:border-emerald-600 dark:peer-data-[state=checked]:bg-emerald-600"
-                      />
-                      <StatusOption
-                        studentId={student.studentId}
-                        value="ABSENT"
-                        label="Absent"
-                        activeClass="peer-data-[state=checked]:bg-red-600 peer-data-[state=checked]:text-white peer-data-[state=checked]:border-red-600 dark:peer-data-[state=checked]:bg-red-600"
-                      />
-                    </RadioGroup>
-                  </div>
-                </div>
-              ))}
+              {/* Status Radios */}
+              <div className="flex-1 flex justify-end md:justify-end">
+                <RadioGroup
+                  value={attendanceData[student.studentId] || ""}
+                  onValueChange={(val) =>
+                    setAttendanceData((prev) => ({
+                      ...prev,
+                      [student.studentId]: val,
+                    }))
+                  }
+                  className="flex items-center gap-2 sm:gap-4"
+                >
+                  <StatusOption
+                    studentId={student.studentId}
+                    value="PRESENT"
+                    label="Present"
+                    activeClass="peer-data-[state=checked]:bg-emerald-600 peer-data-[state=checked]:text-white peer-data-[state=checked]:border-emerald-600 dark:peer-data-[state=checked]:bg-emerald-500"
+                  />
+                  <StatusOption
+                    studentId={student.studentId}
+                    value="ABSENT"
+                    label="Absent"
+                    activeClass="peer-data-[state=checked]:bg-red-600 peer-data-[state=checked]:text-white peer-data-[state=checked]:border-red-600 dark:peer-data-[state=checked]:bg-red-500"
+                  />
+                </RadioGroup>
+              </div>
             </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="flex justify-end pt-4 pb-12 sticky bottom-0 bg-background/95 backdrop-blur-md p-4 border-t border-border mt-0 z-10">
-        <Button
-          size="lg"
-          onClick={handleSave}
-          disabled={isSaving || isLoading}
-          className="w-full md:w-auto gap-2 shadow-lg hover:scale-105 transition-transform"
-        >
-          {isSaving ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
+          ))}
+          
+          {filteredStudents.length === 0 && (
+             <div className="p-12 text-center text-muted-foreground">
+                No students found matching "{searchQuery}"
+             </div>
           )}
-          Save Attendance
-        </Button>
+        </div>
+      </Card>
+
+      {/* --- STICKY SAVE BAR --- */}
+      <div className="fixed bottom-6 left-0 right-0 px-6 md:px-8 pointer-events-none">
+         <div className="max-w-7xl mx-auto flex justify-end">
+            <div className="bg-background/80 backdrop-blur-lg border shadow-xl p-2 rounded-xl pointer-events-auto flex items-center gap-4">
+               <div className="px-4 text-sm font-medium text-muted-foreground hidden sm:block">
+                  {unmarkedCount > 0 ? `${unmarkedCount} students remaining` : 'All students marked'}
+               </div>
+               <Separator orientation="vertical" className="h-6 hidden sm:block" />
+               <Button
+                  size="lg"
+                  onClick={handleSave}
+                  disabled={isSaving || isLoading}
+                  className="shadow-lg min-w-[140px]"
+                >
+                  {isSaving ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : (
+                    <Save className="w-4 h-4 mr-2" />
+                  )}
+                  Save Changes
+                </Button>
+            </div>
+         </div>
       </div>
+      
+      {/* Spacer for sticky bar */}
+      <div className="h-16" />
     </div>
   );
 }
 
-// Fixed Stat Component
-function StatBadge({ label, count, className, icon }: any) {
-  return (
-    <div
-      className={`flex items-center justify-between p-4 rounded-xl border shadow-sm transition-all hover:shadow-md ${className}`}
-    >
-      <span className="text-sm font-medium flex items-center gap-2 opacity-90">
-        {icon} {label}
-      </span>
-      <span className="text-2xl font-bold tracking-tight">{count}</span>
-    </div>
-  );
-}
-
-// Updated StatusOption with Indicator Logic
+// Updated StatusOption
 function StatusOption({ studentId, value, label, activeClass }: any) {
   const uniqueId = `status-${studentId}-${value}`;
+  const isPresent = value === "PRESENT";
+  const Icon = isPresent ? CheckCircle2 : XCircle;
 
   return (
     <div className="relative">
-      {/* The hidden input - acts as the 'peer' */}
       <RadioGroupItem value={value} id={uniqueId} className="peer sr-only" />
-
-      {/* The visible label - styles itself based on the 'peer' state */}
       <Label
         htmlFor={uniqueId}
         className={`
-                    flex items-center gap-2 px-5 py-2.5 rounded-lg border border-border cursor-pointer
-                    text-sm font-medium transition-all duration-200 select-none
-                    bg-background hover:bg-muted hover:border-muted-foreground/50
-                    
-                    /* The Indicator Styles */
-                    ${activeClass}
-                    peer-data-[state=checked]:shadow-md
-                    peer-data-[state=checked]:scale-105
-                    peer-focus-visible:ring-2 peer-focus-visible:ring-ring
-                `}
+            flex items-center gap-2 px-4 py-2 rounded-full border border-border cursor-pointer
+            text-sm font-medium transition-all duration-200 select-none
+            bg-background hover:bg-muted/50
+            
+            ${activeClass}
+            peer-data-[state=checked]:shadow-sm
+            peer-data-[state=checked]:ring-2 peer-data-[state=checked]:ring-offset-2 peer-data-[state=checked]:ring-offset-background peer-data-[state=checked]:ring-transparent
+        `}
       >
-        {/* Visual Indicator: Only visible when checked */}
-        <div className="w-4 h-4 rounded-full border border-current flex items-center justify-center opacity-50 peer-data-[state=checked]:opacity-100 peer-data-[state=checked]:bg-white/20 peer-data-[state=checked]:border-transparent">
-          <Check
-            className="w-3 h-3 hidden peer-data-[state=checked]:block"
-            strokeWidth={3}
-          />
-        </div>
-        {label}
+        <Icon className={`w-4 h-4 ${isPresent ? 'text-emerald-500' : 'text-red-500'} peer-data-[state=checked]:text-white`} />
+        <span className="hidden sm:inline">{label}</span>
       </Label>
     </div>
   );

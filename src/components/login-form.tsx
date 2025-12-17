@@ -79,7 +79,6 @@ export function LoginForm({
           </p>
         </div>
 
-        {/* Email field */}
         <Field>
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input
@@ -91,36 +90,32 @@ export function LoginForm({
           />
         </Field>
 
-        {/* Password field - UPDATED */}
         <Field>
           <div className="flex items-center">
             <FieldLabel htmlFor="password">Password</FieldLabel>
             <a
-              href="#"
+              href="/forgot-password"
               className="ml-auto text-sm underline-offset-4 hover:underline"
             >
               Forgot your password?
             </a>
           </div>
           
-          {/* Relative wrapper to position the button */}
           <div className="relative">
             <Input
               id="password"
               name="password"
-              // Toggle type between text and password
               type={showPassword ? "text" : "password"} 
               required
-              // Add padding right so text doesn't go under the button
               className="pr-10" 
             />
             <Button
-              type="button" // Important: prevents form submission
+              type="button" 
               variant="ghost"
               size="sm"
               className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent text-muted-foreground"
               onClick={() => setShowPassword((prev) => !prev)}
-              tabIndex={-1} // Optional: prevents tabbing to the eye icon
+              tabIndex={-1}
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -134,7 +129,6 @@ export function LoginForm({
           </div>
         </Field>
 
-        {/* Error message */}
         {loginMutation.isError && (
           <div className="text-destructive text-sm text-center">
             {(loginMutation.error as any)?.response?.data?.message ||
@@ -143,14 +137,12 @@ export function LoginForm({
           </div>
         )}
 
-        {/* Submit button */}
         <Field>
           <Button type="submit" disabled={loginMutation.isPending}>
             {loginMutation.isPending ? "Signing in..." : "Login"}
           </Button>
         </Field>
 
-        {/* Activate account link */}
         <div className="text-center text-sm">
           New user?{" "}
           <a

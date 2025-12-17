@@ -1,18 +1,25 @@
 "use client";
 
-import React from "react";
-import { Bell, AlertCircle, Loader2 } from "lucide-react";
+import React, { useState } from "react";
+import { 
+  Bell, 
+  CheckCheck, 
+  Clock, 
+  Inbox, 
+  Loader2, 
+  MessageSquare,
+  AlertCircle 
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useNotifications,
   useUnreadCount,
@@ -20,102 +27,137 @@ import {
   useMarkAllRead,
 } from "@/lib/api/notifications/notifications.hooks";
 import { formatDistanceToNow } from "date-fns";
+import { cn } from "@/lib/utils";
 
 export function NotificationBell() {
-  const { data: notifications, isLoading, isError } = useNotifications();
+  const { data: notifications = [], isLoading, isError } = useNotifications();
   const { data: unreadCount = 0 } = useUnreadCount();
   const { mutate: markRead } = useMarkRead();
   const { mutate: markAllRead } = useMarkAllRead();
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Derived state for tabs
+  const unreadNotifications = notifications.filter((n) => !n.isRead);
+
+  // Helper component for the list to avoid duplication
+  const NotificationList = ({ items }: { items: typeof notifications }) => (
+    <div className="flex flex-col gap-1 p-1">
+      {items.length === 0 ? (
+        <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground gap-2">
+          <div className="h-12 w-12 rounded-full bg-muted/50 flex items-center justify-center">
+            <Inbox className="h-6 w-6 opacity-50" />
+          </div>
+          <span className="text-sm font-medium">You're all caught up!</span>
+        </div>
+      ) : (
+        items.map((n) => (
+          <DropdownMenuItem
+            key={n.id}
+            className={cn(
+              "flex items-start gap-3 p-3 cursor-pointer rounded-lg focus:bg-muted/50 transition-colors outline-none",
+              !n.isRead && "bg-blue-50/60 dark:bg-blue-900/10"
+            )}
+            onClick={(e) => {
+              e.preventDefault(); // Prevent closing immediately if you want
+              if (!n.isRead) markRead(n.id);
+            }}
+          >
+            {/* Icon Column */}
+            <div className={cn(
+              "mt-1 h-2 w-2 rounded-full shrink-0",
+              !n.isRead ? "bg-blue-600" : "bg-transparent"
+            )} />
+            
+            <div className="flex flex-col gap-1 w-full overflow-hidden">
+              <div className="flex justify-between items-start gap-2">
+                <span className={cn(
+                  "text-sm leading-none truncate", 
+                  !n.isRead ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
+                )}>
+                  {n.title}
+                </span>
+                <span className="text-[10px] text-muted-foreground shrink-0 flex items-center gap-1">
+                  {n.createdAt && formatDistanceToNow(new Date(n.createdAt), { addSuffix: false })}
+                </span>
+              </div>
+              
+              <p className="text-xs text-muted-foreground line-clamp-2 leading-snug">
+                {n.message}
+              </p>
+            </div>
+          </DropdownMenuItem>
+        ))
+      )}
+    </div>
+  );
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" className="relative">
-          <Bell className="h-[1.2rem] w-[1.2rem]" />
+        <Button variant="ghost" size="icon" className="relative h-9 w-9 rounded-full">
+          <Bell className="h-5 w-5 text-muted-foreground" />
           {unreadCount > 0 && (
-            <Badge
-              variant="destructive"
-              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-[10px] rounded-full"
-            >
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </Badge>
+            <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-background animate-in zoom-in-50" />
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
-        <DropdownMenuLabel className="flex items-center justify-between">
-          <span>Notifications</span>
+
+      <DropdownMenuContent align="end" className="w-[380px] p-0 overflow-hidden" sideOffset={8}>
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/30">
+          <h4 className="font-semibold text-sm">Notifications</h4>
           {unreadCount > 0 && (
             <Button
               variant="ghost"
-              size="sm" // changed xs to sm as xs isn't standard shadcn
-              className="h-6 text-xs text-muted-foreground"
+              size="sm"
+              className="h-auto px-2 py-1 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50"
               onClick={(e) => {
                 e.preventDefault();
                 markAllRead();
               }}
             >
+              <CheckCheck className="mr-1.5 h-3.5 w-3.5" />
               Mark all read
             </Button>
           )}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
+        </div>
 
-        <ScrollArea className="h-[300px]">
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center h-40 text-muted-foreground space-y-2">
-              <Loader2 className="h-6 w-6 animate-spin" />
-              <span className="text-xs">Loading updates...</span>
-            </div>
-          ) : isError ? (
-            <div className="flex flex-col items-center justify-center h-40 text-red-500 space-y-2">
-              <AlertCircle className="h-6 w-6" />
-              <span className="text-xs">Failed to load notifications</span>
-            </div>
-          ) : notifications?.length === 0 ? (
-            <div className="p-4 text-center text-sm text-muted-foreground flex flex-col items-center justify-center h-40">
-              <div className="bg-muted rounded-full p-3 mb-2">
-                <Bell className="h-4 w-4 opacity-50" />
-              </div>
-              No new notifications
-            </div>
-          ) : (
-            notifications?.map((n) => (
-              <DropdownMenuItem
-                key={n.id}
-                className={`flex flex-col items-start gap-1 p-3 cursor-pointer border-b last:border-0 ${
-                  !n.isRead ? "bg-blue-50/50 dark:bg-blue-900/10" : ""
-                }`}
-                onClick={() => !n.isRead && markRead(n.id)}
-              >
-                <div className="flex justify-between w-full">
-                  <span
-                    className={`text-sm ${
-                      !n.isRead
-                        ? "font-semibold text-foreground"
-                        : "font-medium text-muted-foreground"
-                    }`}
-                  >
-                    {n.title}
-                  </span>
-                  {!n.isRead && (
-                    <div className="h-2 w-2 rounded-full bg-blue-600 mt-1 shrink-0" />
+        {/* Loading / Error States */}
+        {isLoading ? (
+          <div className="h-[300px] flex items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : isError ? (
+          <div className="h-[300px] flex flex-col items-center justify-center text-red-500 gap-2">
+            <AlertCircle className="h-6 w-6" />
+            <span className="text-xs">Failed to load notifications</span>
+          </div>
+        ) : (
+          <Tabs defaultValue="all" className="w-full">
+            <div className="px-4 pt-2">
+              <TabsList className="w-full grid grid-cols-2">
+                <TabsTrigger value="all">All</TabsTrigger>
+                <TabsTrigger value="unread">
+                  Unread
+                  {unreadCount > 0 && (
+                    <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-[10px] min-w-[20px] justify-center">
+                      {unreadCount}
+                    </Badge>
                   )}
-                </div>
-                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                  {n.message}
-                </p>
-                <span className="text-[10px] text-muted-foreground/60 w-full text-right mt-1">
-                  {n.createdAt
-                    ? formatDistanceToNow(new Date(n.createdAt), {
-                        addSuffix: true,
-                      })
-                    : "Just now"}
-                </span>
-              </DropdownMenuItem>
-            ))
-          )}
-        </ScrollArea>
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <ScrollArea className="h-[350px]">
+              <TabsContent value="all" className="m-0 border-none outline-none">
+                <NotificationList items={notifications} />
+              </TabsContent>
+              <TabsContent value="unread" className="m-0 border-none outline-none">
+                <NotificationList items={unreadNotifications} />
+              </TabsContent>
+            </ScrollArea>
+          </Tabs>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

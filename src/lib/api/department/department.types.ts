@@ -21,3 +21,13 @@ export interface SimpleUser {
   email: string;
   username: string;
 }
+
+export interface DeptCourse {
+  offeringId: number;
+  courseName: string;
+  courseCode: string;
+  sectionName: string;
+  instructorName: string;
+  semesterName: string;
+  studentCount: number;
+}
