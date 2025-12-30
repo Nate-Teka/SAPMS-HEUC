@@ -35,8 +35,8 @@ export const systemAdminMenuItems = [
     title: "Department Management",
     icon: "Building2", 
     items: [
-      { title: "Create Department", url: "/admin/departments/create" }, // UI for POST /api/departments
-      { title: "Manage Departments", url: "/admin/departments" }, // List, edit, delete departments
+      { title: "Create Department", url: "/admin/departments/create" }, 
+      { title: "Manage Departments", url: "/admin/departments" }, 
     ],
   },
   {
@@ -57,7 +57,7 @@ export const systemAdminMenuItems = [
     icon: "Database",
     items: [
       { title: "Data Import", url: "/admin/data/import" },
-      { title: "Data Export", url: "/admin/data/export" },
+      { title: "Data Backup", url: "/admin/data/backup" },
     ],
   },
   {
@@ -76,23 +76,23 @@ export const registrarMenuItems = [
     title: "Student Management",
     icon: "Users", 
     items: [
-      { title: "Student Roster", url: "/registrar/students" }, // View/add/edit students
-      { title: "Enroll Student", url: "/registrar/enroll" }, // UI for API: POST /api/enrollments/registrar
+      { title: "Student Roster", url: "/registrar/students" }, 
+      { title: "Enroll Student", url: "/registrar/enroll" }, 
     ],
   },
   {
     title: "Section Management",
     icon: "Layers", 
     items: [
-      { title: "Section Roster", url: "/registrar/sections" }, // View/add/edit students
+      { title: "Section Roster", url: "/registrar/sections" },
     ],
   },
   {
-    title: "Academic Scheduling",
+    title: "Academic Setup",
     icon: "Layers", 
     items: [
-      { title: "Course Schedule", url: "/registrar/schedule" }, // View all created CourseOfferings
-      { title: "Academic Semester", url: "/registrar/semesters" }, // UI for API: POST /api/course-offerings/import
+      { title: "Grading Scale", url: "/registrar/grading-scales" }, 
+      { title: "Academic Semester", url: "/registrar/semesters" }, 
     ],
   },
 ];
@@ -103,8 +103,8 @@ export const instructorMenuItems = [
     title: "My Classes",
     icon: "BookOpen",
     items: [
-      { title: "Active Courses", url: "/instructor/courses" }, // The main list of classes
-      { title: "Course History", url: "/instructor/courses/history" }, // Previous semesters
+      { title: "Active Courses", url: "/instructor/courses" }, 
+      { title: "Course History", url: "/instructor/courses/history" }, 
     ],
   },
   {
@@ -112,7 +112,6 @@ export const instructorMenuItems = [
     icon: "ClipboardList",
     items: [
       { title: "Attendance Tracker", url: "/instructor/attendance" },
-      { title: "Gradebooks", url: "/instructor/gradebook" },
       { title: "Assessments", url: "/instructor/modality-builder" },
     ],
   },
@@ -144,7 +143,6 @@ export const departmentHeadMenuItems = [
     items: [
       { title: "Manage Programs", url: "/department-head/programs" },
       { title: "Manage Courses", url: "/department-head/course-management" },
-      { title: "Manage Assessments", url: "/department-head/assessments" },
       { title: "Course Offering", url: "/department-head/course-offering" },
     ],
   },
@@ -159,14 +157,20 @@ export const departmentHeadMenuItems = [
     items: [
       {
         title: "Student Performance",
-        url: "/department-head/reports/performance",
+        url: "/department-head/studentperformance",
       },
+      { title: "Attendance Reports", url: "/department-head/reports/attendance" },
     ],
   },
   {
     title: "Requests",
     icon: "ClipboardList", 
     url: "/department-head/requests",
+  },
+  {
+    title: "My Department",
+    icon: "Building2", 
+    url: "/department-head/my-department",
   },
 ];
 

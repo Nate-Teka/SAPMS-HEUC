@@ -43,6 +43,7 @@ import {
   useGetUnassignedInstructors,
   useAssignStaff,
 } from "@/lib/api/instructor/instructor.hooks";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Instructor } from "@/lib/api/instructor/instructor.types";
 
 export default function StaffManagementPage() {
@@ -129,9 +130,9 @@ export default function StaffManagementPage() {
   };
 
   return (
+    <ScrollArea className="h-[calc(100vh-64px)] w-full">
     <div className="container mx-auto py-10 space-y-8 animate-in fade-in duration-500">
       
-      {/* --- Header Section --- */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-3">
@@ -160,7 +161,6 @@ export default function StaffManagementPage() {
 
       <Separator className="bg-border/60" />
 
-      {/* --- Stats Overview --- */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatCard 
             title="Total Instructors" 
@@ -189,7 +189,6 @@ export default function StaffManagementPage() {
         />
       </div>
 
-      {/* --- Main Content Tabs --- */}
       <Tabs defaultValue="department" className="w-full" onValueChange={setActiveTab}>
         <div className="flex items-center justify-between mb-6">
              <TabsList className="grid w-full max-w-[400px] grid-cols-2 p-1 bg-muted/50">
@@ -226,8 +225,8 @@ export default function StaffManagementPage() {
                   <DataTable
                     columns={assignedColumns}
                     data={assignedInstructors}
-                    filterColumnId="email"
-                    filterPlaceholder="Filter by email or name..."
+                    filterColumnId="fullName"
+                    filterPlaceholder="Filter by name or email..."
                   />
                 </div>
               ) : (
@@ -262,8 +261,8 @@ export default function StaffManagementPage() {
                 <DataTable
                   columns={unassignedColumns}
                   data={unassignedInstructors}
-                  filterColumnId="email"
-                  filterPlaceholder="Find candidate by email..."
+                  filterColumnId="fullName"
+                  filterPlaceholder="Find candidate by name..."
                 />
               ) : (
                 <EmptyState 
@@ -286,7 +285,7 @@ export default function StaffManagementPage() {
                  Confirm Assignment
             </AlertDialogTitle>
             <AlertDialogDescription className="text-base pt-2">
-              Are you sure you want to assign <span className="font-semibold text-foreground">{userToAssign?.firstName} {userToAssign?.lastName}</span> to the <span className="font-semibold text-primary">{departmentName}</span> department?
+              Are you sure you want to assign <span className="font-semibold text-foreground">{userToAssign?.firstName} {userToAssign?.middleName} {userToAssign?.lastName}</span> to the <span className="font-semibold text-primary">{departmentName}</span> department?
               <br/><br/>
               <span className="text-xs text-muted-foreground bg-muted p-2 rounded block">
                 This will grant them access to department resources and course assignments immediately.
@@ -316,6 +315,7 @@ export default function StaffManagementPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </ScrollArea>
   );
 }
 

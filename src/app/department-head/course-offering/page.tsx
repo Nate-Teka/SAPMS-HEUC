@@ -12,11 +12,11 @@ import {
   CheckCircle2,
   AlertCircle,
   Search,
-  Lock, // ✅ Imported Lock icon
+  Lock,
+  Scroll,
 } from "lucide-react";
 import { Toaster } from "sonner";
 
-// --- UI Components ---
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,6 +27,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Form,
   FormControl,
@@ -42,16 +43,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-
 import { EditOfferingDialog } from "./EditOfferingDialog";
-
 import { DataTable } from "../course-management/data-table";
 import { getColumns } from "./columns";
-
 import { useCurrentUser } from "@/lib/api/auth/auth.hooks";
 import { useGetCurrentSemester } from "@/lib/api/academic-semester/academic-semester.hooks";
 import { useGetDepartmentCourses } from "@/lib/api/course/course.hooks";
@@ -62,6 +74,7 @@ import {
   useCreateBulkCourseOffering,
 } from "@/lib/api/courseOffering/course-offering.hooks";
 import { CourseOfferingResponse } from "@/lib/api/courseOffering/courseOffering.types";
+import { CopySemesterDialog } from "./CopySemesterDialog";
 
 const bulkOfferingFormSchema = z.object({
   academicSemesterId: z.coerce.number().positive("Semester is required"),
@@ -136,6 +149,13 @@ export default function CourseOfferingPage() {
     [isArchived]
   );
 
+  const [pageIndex, setPageIndex] = React.useState(0);
+  const [pageSize, setPageSize] = React.useState(10);
+  const pageCount = React.useMemo(
+    () => Math.max(1, Math.ceil(offerings.length / pageSize)),
+    [offerings.length, pageSize]
+  );
+
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
@@ -159,6 +179,7 @@ export default function CourseOfferingPage() {
   }
 
   return (
+    <ScrollArea className="h-[calc(100vh-64px)] w-full">
     <div className="container mx-auto space-y-8">
       <Toaster position="top-center" richColors />
 
@@ -172,19 +193,21 @@ export default function CourseOfferingPage() {
           </p>
         </div>
 
-        {/* ✅ Updated Create Dialog with Disabled Prop */}
-        <CreateOfferingDialog
-          departmentId={departmentId}
-          selectedSemesterId={selectedSemesterId}
-          isOpen={isCreateModalOpen}
-          onOpenChange={setIsCreateModalOpen}
-          disabled={isArchived} // Pass disabled state
-        />
+        <div className="flex gap-2">
+            <CopySemesterDialog targetSemesterId={selectedSemesterId} />
+
+            <CreateOfferingDialog
+              departmentId={departmentId}
+              selectedSemesterId={selectedSemesterId}
+              isOpen={isCreateModalOpen}
+              onOpenChange={setIsCreateModalOpen}
+              disabled={isArchived}
+            />
+          </div>
       </div>
 
       <Separator />
 
-      {/* ✅ NEW: Read-Only Banner */}
       {isArchived && (
         <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-md flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
           <Lock className="h-5 w-5 text-amber-600" />
@@ -200,7 +223,6 @@ export default function CourseOfferingPage() {
         </div>
       )}
 
-      {/* --- Metrics Overview --- */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Offerings"
@@ -259,8 +281,6 @@ export default function CourseOfferingPage() {
             </div>
 
             <div className="h-10 w-[1px] bg-border mx-2" />
-
-            {/* Filter Search */}
             <div className="flex flex-col space-y-2 flex-1">
               <span className="text-xs font-semibold uppercase text-muted-foreground">
                 Quick Filter
@@ -289,6 +309,19 @@ export default function CourseOfferingPage() {
               data={offerings}
               filterColumnId="courseTitle"
               filterPlaceholder="Filter courses..."
+              pageCount={pageCount}
+              pageIndex={pageIndex}
+              pageSize={pageSize}
+              onPageChange={
+                ((p: any) => {
+                  if (typeof p === "number") {
+                    setPageIndex(p);
+                  } else {
+                    if (p?.pageIndex !== undefined) setPageIndex(p.pageIndex);
+                    if (p?.pageSize !== undefined) setPageSize(p.pageSize);
+                  }
+                }) as any
+              }
             />
           )}
         </CardContent>
@@ -304,10 +337,10 @@ export default function CourseOfferingPage() {
         />
       )}
     </div>
+    </ScrollArea>
   );
 }
 
-// --- STAT CARD COMPONENT ---
 function StatCard({ title, value, icon: Icon, color, bg }: any) {
   return (
     <Card>
@@ -324,13 +357,12 @@ function StatCard({ title, value, icon: Icon, color, bg }: any) {
   );
 }
 
-// --- UPDATED CREATE DIALOG WRAPPER ---
 interface CreateOfferingDialogProps {
   departmentId: number;
   selectedSemesterId: number | null;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  disabled?: boolean; // ✅ Added prop
+  disabled?: boolean;
 }
 
 function CreateOfferingDialog({
@@ -340,7 +372,6 @@ function CreateOfferingDialog({
   onOpenChange,
   disabled = false,
 }: CreateOfferingDialogProps) {
-  // ✅ If disabled, render a disabled button and don't render the dialog content
   if (disabled) {
     return (
       <Button
@@ -386,7 +417,6 @@ function CreateOfferingDialog({
   );
 }
 
-// --- CREATE FORM ---
 interface CreateOfferingFormProps {
   departmentId: number;
   semesterId: number;
@@ -407,18 +437,16 @@ function CreateOfferingForm({
       status: "PLANNED",
       yearLevels: [],
       contactHours: 4,
-      assignments: [], // Start empty
+      assignments: [],
     },
   });
 
-  // Queries
   const { data: deptCourses } = useGetDepartmentCourses(departmentId);
   const { data: instructors } = useGetInstructorsByDepartment(departmentId);
   const { data: allSections } = useGetSections();
   const { mutate: createBulk, isPending } =
     useCreateBulkCourseOffering(onSuccess);
 
-  // Filter Sections logic
   const watchedCourseId = form.watch("courseId");
   const selectedCourse = deptCourses?.content.find(
     (c) => c.id === watchedCourseId
@@ -450,11 +478,9 @@ function CreateOfferingForm({
   function onSubmit(values: BulkOfferingFormValues) {
     createBulk({
       ...values,
-      // Ensure everything is a number
       academicSemesterId: Number(values.academicSemesterId),
       courseId: Number(values.courseId),
       contactHours: Number(values.contactHours),
-      // Filter out invalid assignments (just in case)
       assignments: values.assignments
         .filter((a) => a.instructorId > 0)
         .map((a) => ({
@@ -467,36 +493,80 @@ function CreateOfferingForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        {/* Course & Hours Inputs */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <FormField
             control={form.control}
             name="courseId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Select Course</FormLabel>
-                <Select
-                  onValueChange={(v) => {
-                    field.onChange(Number(v));
-                    form.setValue("assignments", []);
-                  }}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose course..." />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {deptCourses?.content.map((c) => (
-                      <SelectItem key={c.id} value={c.id.toString()}>
-                        {c.title} ({c.courseCode})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
+            render={({ field }) => {
+              const selectedCourse = deptCourses?.content.find(
+                (c) => c.id === field.value
+              );
+
+              return (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Select Course</FormLabel>
+
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className={cn(
+                            "justify-between",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {selectedCourse
+                            ? `${selectedCourse.title} (${selectedCourse.courseCode})`
+                            : "Search course..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+
+                    <PopoverContent className="w-[400px] p-0">
+                      <Command>
+                        <CommandInput placeholder="Search by title or code..." />
+                        <CommandEmpty>No course found.</CommandEmpty>
+
+                        <CommandGroup className="max-h-60 overflow-y-auto">
+                          {deptCourses?.content.map((course) => (
+                            <CommandItem
+                              key={course.id}
+                              value={`${course.title} ${course.courseCode}`}
+                              onSelect={() => {
+                                field.onChange(course.id);
+                                form.setValue("assignments", []);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  course.id === field.value
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              <div className="flex flex-col">
+                                <span className="font-medium">
+                                  {course.title}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  {course.courseCode} • Year {course.yearLevel}
+                                </span>
+                              </div>
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
           />
 
           <FormField
@@ -519,7 +589,6 @@ function CreateOfferingForm({
           />
         </div>
 
-        {/* --- SCROLLABLE SECTION SELECTION --- */}
         <div className="space-y-3">
           <h4 className="text-sm font-medium">Select Target Sections</h4>
           {!watchedCourseId ? (
@@ -531,7 +600,6 @@ function CreateOfferingForm({
               No sections found for this program.
             </div>
           ) : (
-            // FIX: Added max-height, border, and scroll
             <div className="max-h-[200px] overflow-y-auto border rounded-md p-2 bg-muted/5">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {applicableSections.map((section) => {
@@ -576,12 +644,10 @@ function CreateOfferingForm({
           )}
         </div>
 
-        {/* --- SCROLLABLE INSTRUCTOR ASSIGNMENT --- */}
         {currentAssignments.length > 0 && (
           <div className="space-y-3 animate-in fade-in slide-in-from-top-2">
             <h4 className="text-sm font-medium">Assign Instructors</h4>
 
-            {/* FIX: Added max-height and scroll here too */}
             <div className="border rounded-md divide-y max-h-[300px] overflow-y-auto bg-background">
               {currentAssignments.map((assignment, index) => {
                 const section = applicableSections.find(
@@ -619,7 +685,9 @@ function CreateOfferingForm({
                                     key={i.id}
                                     value={i.id.toString()}
                                   >
-                                    {i.firstName} {i.lastName}
+                                    {[i.firstName, i.middleName, i.lastName]
+                                      .filter(Boolean)
+                                      .join(" ")}
                                   </SelectItem>
                                 ))}
                               </SelectContent>

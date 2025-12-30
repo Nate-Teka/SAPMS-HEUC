@@ -1,35 +1,26 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { createCourse, getCoursesByDepartment } from "./course.api";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { courseApi } from "./course.api";
 import { CreateCourseRequest } from "./course.types";
 
-// This hook was in your old department.hooks.ts
-export const useGetDepartmentCourses = (departmentId: number) => {
+export const useGetDepartmentCourses = (departmentId: number, page: number = 0, size: number = 50) => {
   return useQuery({
-    queryKey: ["courses", "department", departmentId],
-    queryFn: () => getCoursesByDepartment(departmentId),
+   
+    queryKey: ["department-courses", departmentId, page, size],
+    
+    queryFn: () => courseApi.getCoursesByDepartment(departmentId, page, size),
+    
     enabled: !!departmentId,
+
+    placeholderData: keepPreviousData, 
   });
 };
 
-// This hook was in your old department.hooks.ts
 export const useCreateCourse = () => {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: (courseData: CreateCourseRequest) => createCourse(courseData),
-    onSuccess: (data) => {
-      toast.success("Course Created", {
-        description: `Course "${data.title}" (${data.courseCode}) has been added.`,
-      });
-      queryClient.invalidateQueries({ queryKey: ["courses"] });
-    },
-    onError: (error: any) => {
-      const errorMsg =
-        error.response?.data?.message || "An unknown error occurred.";
-      toast.error("Failed to Create Course", {
-        description: errorMsg,
-      });
+    mutationFn: (data: CreateCourseRequest) => courseApi.createCourse(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["department-courses"] });
     },
   });
 };

@@ -18,23 +18,19 @@ import { SidebarTrigger } from "./ui/sidebar";
 import BreadcrumbNavbar from "./BreadcrumbNavbar";
 import { Separator } from "./ui/separator";
 import { NotificationBell } from "./NotificationBell";
-
-// 1. Import your actual hooks
+import { GlobalSearch } from "./GlobalSearch";
 import { useCurrentUser, useLogout } from "@/lib/api/auth/auth.hooks";
 
 const Navbar = () => {
   const { setTheme } = useTheme();
   
-  // 2. Fetch real user data
   const { data: user } = useCurrentUser();
   const { mutate: logout } = useLogout();
 
-  // Helper to construct display name
   const displayName = user 
-    ? `${user.firstName} ${user.lastName}` 
+    ? `${user.firstName} ${user.middleName} ${user.lastName}` 
     : "Loading...";
 
-  // Helper to get initials from First/Last name
   const getInitials = () => {
     if (!user) return "U";
     const first = user.firstName?.charAt(0) || "";
@@ -43,21 +39,21 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/95 px-6 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-all">
+    <nav className="sticky top-0 z-50 flex h-16 items-center gap-4 border-b bg-background/95 px-6 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-all">
       
-      {/* --- LEFT SIDE --- */}
       <div className="flex items-center gap-4">
         <SidebarTrigger className="-ml-2" />
         <Separator orientation="vertical" className="h-6" />
         <BreadcrumbNavbar />
       </div>
 
-      {/* --- RIGHT SIDE --- */}
       <div className="ml-auto flex items-center gap-3">
+
+        <div className="hidden md:flex"> 
+           <GlobalSearch /> 
+        </div>
         
         <NotificationBell />
-
-        {/* Theme Toggle */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="h-9 w-9">
@@ -79,12 +75,10 @@ const Navbar = () => {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* User Profile Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-9 w-9 rounded-full">
               <Avatar className="h-9 w-9 border border-border">
-                {/* 3. Use profilePictureUrl from your API */}
                 <AvatarImage 
                   src={user?.avatarUrl || ""} 
                   alt={displayName} 
@@ -120,8 +114,6 @@ const Navbar = () => {
               </Link>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            
-            {/* 4. Connect Logout Mutation */}
             <DropdownMenuItem 
               onClick={() => logout()} 
               className="text-red-600 focus:text-red-600 cursor-pointer"

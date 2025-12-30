@@ -17,7 +17,7 @@ import {
   Percent,
   Building2,
 } from "lucide-react";
-
+import {ScrollArea} from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,9 +53,6 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Toaster } from "sonner";
 import { Progress } from "@/components/ui/progress";
-
-// --- API Imports ---
-// IMPORTANT: Ensure your imports point to the correct file paths
 import { useGetCurrentSemester } from "@/lib/api/academic-semester/academic-semester.hooks"; 
 import { useGetDepartments } from "@/lib/api/department/department.hooks";
 import {
@@ -130,6 +127,7 @@ export default function ProgramOfficerScheduler() {
   }, [offerings, searchTerm, yearFilter, departmentFilter]);
 
   return (
+    <ScrollArea className="h-[calc(100vh-64px)] w-full">
     <div className="flex flex-col p-6 space-y-6 animate-in fade-in duration-500">
       <Toaster position="top-center" richColors />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -403,8 +401,6 @@ export default function ProgramOfficerScheduler() {
           )}
         </CardContent>
       </Card>
-
-      {/* --- Scheduler Modal --- */}
       {selectedOffering && (
         <SchedulerDialog
           open={isModalOpen}
@@ -413,12 +409,9 @@ export default function ProgramOfficerScheduler() {
         />
       )}
     </div>
+    </ScrollArea>
   );
 }
-
-// ----------------------------------------------------------------------
-// SUB-COMPONENTS (StatCard, StatusBadge, SchedulerDialog, SmartScheduleRow)
-// ----------------------------------------------------------------------
 
 function StatCard({ title, value, description, icon: Icon, className, iconClass }: any) {
   return (
@@ -532,7 +525,6 @@ function SchedulerDialog({ open, onOpenChange, offering }: { open: boolean, onOp
               </div>
               
               <div className="space-y-2">
-                {/* --- RENDER SMART ROWS HERE --- */}
                 {fields.map((field, index) => (
                   <SmartScheduleRow 
                     key={field.id} 

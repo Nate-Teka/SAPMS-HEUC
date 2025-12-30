@@ -50,6 +50,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,7 +65,6 @@ import { StudentForm } from "../student-column/student-form";
 import { BulkImportModal } from "../student-column/bulkimportmodal";
 
 export default function StudentManagementPage() {
-  // --- State Management ---
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
   const [isDeleteAlertOpen, setIsDeleteAlertOpen] = React.useState(false);
@@ -72,12 +72,11 @@ export default function StudentManagementPage() {
   const [selectedStudent, setSelectedStudent] = React.useState<Student | null>(null);
 
   const [search, setSearch] = React.useState("");
-  const [statusTab, setStatusTab] = React.useState<string>("ALL"); // Changed to control Tabs
+  const [statusTab, setStatusTab] = React.useState<string>("ALL"); 
   const [departmentFilter, setDepartmentFilter] = React.useState<string>("ALL");
   const [debouncedSearch] = useDebounce(search, 500);
   const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: 10 });
 
-  // --- API Hooks ---
   const { data: pageData, isLoading: isLoadingStudents } = useGetStudents(
     pagination.pageIndex,
     pagination.pageSize,
@@ -87,18 +86,14 @@ export default function StudentManagementPage() {
   const { data: sections = [] } = useGetSections();
   const { data: departments = [] } = useGetDepartments(); 
 
-  // --- Mutations ---
   const { mutate: registerStudent, isPending: isRegistering } = useRegisterStudent();
   const { mutate: updateStudent, isPending: isUpdating } = useUpdateStudent();
   const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
 
-  // --- Data Processing ---
   type StudentsPage = { content: Student[]; totalPages: number };
   const pageDataTyped = pageData as StudentsPage | undefined;
   const allStudents = pageDataTyped?.content ?? [];
   const pageCount = pageDataTyped?.totalPages ?? 0;
-
-  // Client-side filtering (Note: Ideally API should handle status/dept filtering for pagination accuracy)
   const filteredStudents = React.useMemo(() => {
       return allStudents.filter(s => {
           const matchesStatus = statusTab === "ALL" ? true : s.status === statusTab;
@@ -115,7 +110,6 @@ export default function StudentManagementPage() {
     };
   }, [allStudents, pageDataTyped]);
 
-  // --- Handlers ---
   const handleAddSubmit = (data: RegisterStudentRequest) => {
     registerStudent(data, { onSuccess: () => setIsAddModalOpen(false) });
   };
@@ -135,7 +129,6 @@ export default function StudentManagementPage() {
     });
   };
 
-  // --- Table Configuration ---
   const columnActions: StudentColumnActions = {
     onEdit: (student) => { setSelectedStudent(student); setIsEditModalOpen(true); },
     onDelete: (student) => { setSelectedStudent(student); setIsDeleteAlertOpen(true); },
@@ -147,9 +140,9 @@ export default function StudentManagementPage() {
   );
 
   return (
+    <ScrollArea className="h-[calc(100vh-64px)] w-full">
     <div className="flex flex-col p-6 space-y-8 animate-in fade-in duration-500 bg-background/50 min-h-screen">
       
-      {/* 1. Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Student Registry</h1>
@@ -168,7 +161,6 @@ export default function StudentManagementPage() {
         </div>
       </div>
 
-      {/* 2. Statistics Cards */}
       <div className="grid gap-4 md:grid-cols-3">
         <StatsCard 
             title="Total Students" 
@@ -192,21 +184,17 @@ export default function StudentManagementPage() {
 
       <Separator />
 
-      {/* 3. Main Content Area */}
       <div className="space-y-4">
         
-        {/* Tabs & Toolbar */}
         <Tabs defaultValue="ALL" onValueChange={setStatusTab} className="w-full">
             <div className="flex flex-col xl:flex-row items-center justify-between gap-4 mb-4">
                 
-                {/* Status Tabs */}
                 <TabsList className="grid w-full xl:w-auto grid-cols-3 h-10">
                     <TabsTrigger value="ALL">All Students</TabsTrigger>
                     <TabsTrigger value="ACTIVE">Active</TabsTrigger>
                     <TabsTrigger value="PENDING">Pending</TabsTrigger>
                 </TabsList>
 
-                {/* Filters & Search */}
                 <div className="flex flex-col sm:flex-row gap-3 w-full xl:w-auto">
                     <div className="relative w-full sm:w-72">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -237,7 +225,6 @@ export default function StudentManagementPage() {
                 </div>
             </div>
 
-            {/* Table Content */}
             <TabsContent value={statusTab} className="mt-0">
                 <Card className="border shadow-sm bg-card">
                     <CardContent className="p-0">
@@ -276,18 +263,10 @@ export default function StudentManagementPage() {
                     </CardContent>
                 </Card>
             </TabsContent>
-            
-            {/* Duplicate TabsContent for other values to ensure smooth transitions if needed, 
-                or just map them. Since we filter locally based on 'statusTab' state, 
-                we technically only need one visual container, but Tabs structure requires Content.
-                Here we cheat slightly by using the 'statusTab' state to filter the data passed to one Content 
-                or rendering Content for current tab. 
-            */}
             {statusTab !== "ALL" && <TabsContent value={statusTab} className="hidden" />} 
         </Tabs>
       </div>
 
-      {/* --- Modals --- */}
       <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
@@ -345,10 +324,10 @@ export default function StudentManagementPage() {
 
       <BulkImportModal isOpen={isBulkModalOpen} onClose={() => setIsBulkModalOpen(false)} />
     </div>
+    </ScrollArea>
   );
 }
 
-// --- Helper Component for Stats ---
 function StatsCard({ title, value, icon: Icon, color }: { title: string, value: number, icon: any, color: string }) {
     return (
         <Card className="border shadow-sm">

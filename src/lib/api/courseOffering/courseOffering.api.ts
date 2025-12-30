@@ -5,6 +5,7 @@ import {
   CourseOfferingResponse,
   UpdateScheduleRequest,
   BulkCourseOfferingRequest,
+  CopySemesterRequest,
 } from "./courseOffering.types";
 
 const { COURSE_OFFERINGS } = API_CONFIG.ENDPOINTS;
@@ -68,6 +69,22 @@ export const courseOfferingApi = {
     const response = await apiClient.post<CourseOfferingResponse>(
       COURSE_OFFERINGS,
       data
+    );
+    return response.data;
+  },
+
+  copySemesterOfferings: async (
+    data: CopySemesterRequest
+  ): Promise<string> => {
+    const response = await apiClient.post(
+      `${COURSE_OFFERINGS}/copy-semester`,
+      null,
+      { 
+        params: {
+          sourceSemesterId: data.sourceSemesterId,
+          targetSemesterId: data.targetSemesterId
+        } 
+      }
     );
     return response.data;
   },

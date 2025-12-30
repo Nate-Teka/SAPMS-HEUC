@@ -25,8 +25,6 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-// --- Validation Schemas ---
-
 const profileSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   phoneNumber: z.string().optional(),
@@ -52,13 +50,12 @@ export default function ProfilePage() {
   if (isLoading) return <ProfileSkeleton />;
   if (!user) return null;
 
-  const fullName = `${user.firstName} ${user.lastName}`;
+  const fullName = `${user.firstName} ${user.middleName} ${user.lastName}`;
   const initials = `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`;
 
   return (
     <div className="flex min-h-screen w-full flex-col p-6 md:p-10 space-y-8 animate-in fade-in duration-500 bg-background/50">
-      
-      {/* Header */}
+    
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Account Settings</h1>
         <p className="text-muted-foreground">
@@ -69,8 +66,6 @@ export default function ProfilePage() {
       <Separator />
 
       <div className="grid gap-8 md:grid-cols-[300px_1fr]">
-        
-        {/* LEFT COLUMN: Read-Only Identity Card */}
         <div className="flex flex-col gap-6">
           <Card className="border-border shadow-sm overflow-hidden">
             <div className="h-24 bg-gradient-to-r from-blue-600 to-indigo-600"></div>
@@ -113,7 +108,6 @@ export default function ProfilePage() {
           </Card>
         </div>
 
-        {/* RIGHT COLUMN: Editable Forms */}
         <div className="flex-1">
           <Tabs defaultValue="general" className="space-y-6">
             <TabsList className="bg-muted/50 p-1 h-auto w-full justify-start border-b rounded-none bg-transparent px-0">
@@ -145,7 +139,6 @@ export default function ProfilePage() {
   );
 }
 
-// --- Component: General Profile Form ---
 function ProfileForm({ user }: { user: any }) {
   const { mutate: updateProfile, isPending } = useUpdateProfile();
   
@@ -163,7 +156,6 @@ function ProfileForm({ user }: { user: any }) {
     updateProfile(data, {
       onSuccess: () => toast.success("Profile updated successfully"),
       onError: (err: any) => {
-        // Handle "Username already taken" error from backend
         const msg = err?.response?.data?.message || "Failed to update profile";
         toast.error(msg);
       },
@@ -255,7 +247,6 @@ function ProfileForm({ user }: { user: any }) {
   );
 }
 
-// --- Component: Security Form ---
 function SecurityForm() {
   const { mutate: changePassword, isPending } = useChangePassword();
 
@@ -350,7 +341,6 @@ function SecurityForm() {
   );
 }
 
-// --- Skeleton Loader ---
 function ProfileSkeleton() {
   return (
     <div className="p-8 space-y-8 w-full max-w-5xl mx-auto">

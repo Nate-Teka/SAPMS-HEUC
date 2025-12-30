@@ -9,13 +9,11 @@ export interface Instructor {
 }
 
 export interface AssignStaffRequest {
-  userId: number; 
+  userId: number;
 }
 
-// --- NEW TYPES FOR INSTRUCTOR PORTAL ---
-
 export interface InstructorCourse {
-  id: number; // This is the CourseOffering ID
+  id: number;
   courseId: number;
   courseTitle: string;
   courseCode: string;
@@ -25,15 +23,15 @@ export interface InstructorCourse {
   contactHours: number;
   departmentName?: string;
   enrolledCount?: number;
-  sectionYearLevel?: number; // Optional, if you added it to DTO
+  sectionYearLevel?: number;
 }
 
 export interface EnrolledStudent {
-  id: number; // Student Entity ID
-  studentId: string; // The ID Card Number (e.g. ATR/1234/14)
+  id: number;
+  studentId: string;
   firstName: string;
   lastName: string;
   email: string;
-  status: string; // "ACTIVE", etc.
-  grade?: string; // For future grading feature
+  status: string;
+  grade?: string;
 }

@@ -15,12 +15,13 @@ import {
 
 export const assignedColumns: ColumnDef<Instructor>[] = [
   {
-    accessorKey: "firstName",
-    header: "First Name",
-  },
-  {
-    accessorKey: "lastName",
-    header: "Last Name",
+    accessorKey: "fullName",
+    header: "Full Name",
+    accessorFn: (row) => `${row.firstName} ${row.middleName} ${row.lastName}`.trim(),
+    cell: ({ row }) => {
+      const instructor = row.original;
+      return `${instructor.firstName} ${instructor.middleName} ${instructor.lastName}`.trim();
+    },
   },
   {
     accessorKey: "email",
@@ -67,12 +68,13 @@ export const getUnassignedColumns = (
   onAssign: (instructor: Instructor) => void
 ): ColumnDef<Instructor>[] => [
   {
-    accessorKey: "firstName",
-    header: "First Name",
-  },
-  {
-    accessorKey: "lastName",
-    header: "Last Name",
+    accessorKey: "fullName",
+    header: "Full Name",
+    accessorFn: (row) => `${row.firstName} ${row.middleName} ${row.lastName}`.trim(),
+    cell: ({ row }) => {
+      const instructor = row.original;
+      return `${instructor.firstName} ${instructor.middleName} ${instructor.lastName}`.trim();
+    },
   },
   {
     accessorKey: "email",

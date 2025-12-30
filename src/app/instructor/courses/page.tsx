@@ -26,7 +26,8 @@ import {
   Library,
   Clock,
   LayoutGrid,
-  ListFilter
+  ListFilter,
+  Scroll
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -43,14 +44,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function MyCourses() {
   const { data: courses, isLoading, isError } = useGetInstructorCourses();
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-
-  // --- Derived State & Calculations ---
-  
+  const [statusFilter, setStatusFilter] = useState("ALL");  
   const filteredCourses = useMemo(() => {
     if (!courses) return [];
     return courses.filter((course) => {
@@ -71,8 +70,6 @@ export default function MyCourses() {
       hours: courses.reduce((acc, curr) => acc + (curr.contactHours || 0), 0),
     };
   }, [courses]);
-
-  // --- Styles Helper ---
 
   const getStatusConfig = (status: string) => {
     switch (status) {
@@ -98,8 +95,6 @@ export default function MyCourses() {
         };
     }
   };
-
-  // --- Loading / Error States ---
 
   if (isLoading) {
     return (
@@ -130,9 +125,9 @@ export default function MyCourses() {
   }
 
   return (
+    <ScrollArea className="h-[calc(100vh-64px)] w-full"> 
     <div className="flex min-h-screen w-full flex-col space-y-8 p-6 md:p-8 animate-in fade-in duration-500 bg-background/50">
       
-      {/* --- HEADER SECTION --- */}
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end border-b pb-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
@@ -151,7 +146,6 @@ export default function MyCourses() {
         </div>
       </div>
 
-      {/* --- MINI STATS --- */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="bg-gradient-to-br from-blue-50 to-white dark:from-blue-950/20 dark:to-background border-blue-100 dark:border-blue-900 shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -187,7 +181,6 @@ export default function MyCourses() {
         </Card>
       </div>
 
-      {/* --- FILTERS --- */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between pt-4">
         <div className="relative w-full md:w-96">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -218,7 +211,6 @@ export default function MyCourses() {
         </div>
       </div>
 
-      {/* --- CONTENT GRID --- */}
       {filteredCourses.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 rounded-xl border border-dashed bg-muted/30">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
@@ -333,5 +325,6 @@ export default function MyCourses() {
         </div>
       )}
     </div>
+    </ScrollArea>
   );
 }

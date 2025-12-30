@@ -7,9 +7,19 @@ import {
   assignDepartmentHead,
   getUnassignedHeads,
   getUnassignedInstructors,
-} from "./department.api"; 
-import { Department, DepartmentRequest } from "./department.types";
-
+  getDepartmentCourses,
+  getMyDepartment,
+  updateDepartment,
+  getDashboardStats,
+  getInstructorAttendanceReport,
+  getStudentAttendanceReport,
+} from "./department.api";
+import {
+  Department,
+  DepartmentRequest,
+  DeptCourse,
+  DashboardStats,
+} from "./department.types";
 
 export const useCreateDepartment = () => {
   const queryClient = useQueryClient();
@@ -22,8 +32,45 @@ export const useCreateDepartment = () => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || "Failed to create department.");
+      toast.error(
+        error.response?.data?.message || "Failed to create department."
+      );
     },
+  });
+};
+
+export const useUpdateDepartment = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: Partial<Department> }) =>
+      updateDepartment(id, data),
+    onSuccess: () => {
+      toast.success("Department Updated", {
+        description: "Your department details have been saved.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["departments"] });
+      queryClient.invalidateQueries({ queryKey: ["my-department"] });
+    },
+    onError: (error: any) => {
+      toast.error("Update Failed", {
+        description:
+          error.response?.data?.message || "Could not update details.",
+      });
+    },
+  });
+};
+
+export const useGetMyDepartment = () => {
+  return useQuery<Department>({
+    queryKey: ["my-department"],
+    queryFn: getMyDepartment,
+  });
+};
+
+export const useGetDashboardStats = () => {
+  return useQuery<DashboardStats>({
+    queryKey: ["department-dashboard-stats"],
+    queryFn: getDashboardStats,
   });
 };
 
@@ -34,7 +81,13 @@ export const useGetDepartments = () => {
   });
 };
 
-// This hook is correct
+export const useGetDepartmentCourses = (search: string) => {
+  return useQuery<DeptCourse[]>({
+    queryKey: ["department-courses", search],
+    queryFn: () => getDepartmentCourses(search),
+  });
+};
+
 export const useDeleteDepartment = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -46,15 +99,19 @@ export const useDeleteDepartment = () => {
   });
 };
 
-// This hook is correct
 export const useAssignDepartmentHead = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ departmentId, userId }: { departmentId: number; userId: number }) =>
-      assignDepartmentHead(departmentId, userId),
-    onSuccess: (user: any) => { // Use 'any' or your SimpleUser type
+    mutationFn: ({
+      departmentId,
+      userId,
+    }: {
+      departmentId: number;
+      userId: number;
+    }) => assignDepartmentHead(departmentId, userId),
+    onSuccess: (user: any) => {
       toast.success("Department Head Assigned", {
-        description: `${user.firstName} ${user.lastName} is now the head.`,
+        description: `${user.firstName} ${user.middleName} ${user.lastName} is now the head.`,
       });
       queryClient.invalidateQueries({ queryKey: ["departments"] });
     },
@@ -66,7 +123,6 @@ export const useAssignDepartmentHead = () => {
   });
 };
 
-// This hook is correct
 export const useGetUnassignedHeads = () => {
   return useQuery({
     queryKey: ["unassigned-heads"],
@@ -74,10 +130,23 @@ export const useGetUnassignedHeads = () => {
   });
 };
 
-// This hook is correct
 export const useGetUnassignedInstructors = () => {
   return useQuery({
     queryKey: ["unassigned-instructors"],
     queryFn: getUnassignedInstructors,
+  });
+};
+
+export const useGetInstructorAttendanceReport = () => {
+  return useQuery({
+    queryKey: ["dept-attendance-instructors"],
+    queryFn: getInstructorAttendanceReport,
+  });
+};
+
+export const useGetStudentAttendanceReport = () => {
+  return useQuery({
+    queryKey: ["dept-attendance-students"],
+    queryFn: getStudentAttendanceReport,
   });
 };
