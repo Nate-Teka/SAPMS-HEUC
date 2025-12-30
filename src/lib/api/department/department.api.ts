@@ -1,5 +1,6 @@
 import apiClient from "../client";
 import API_CONFIG from "../config";
+import { AverageGPA, GpaTrends } from "./department.hooks";
 import { Department, DepartmentRequest, SimpleUser } from "./department.types";
 
 const { DEPARTMENTS } = API_CONFIG.ENDPOINTS;
@@ -42,3 +43,15 @@ export const getUnassignedInstructors = async (): Promise<SimpleUser[]> => {
   );
   return response.data;
 };
+
+export const getAverageGPA = async (): Promise<AverageGPA[]> => {
+  const response = await apiClient.get<AverageGPA[]>(`${DEPARTMENTS}/average-gpa`);
+  return response.data;
+}
+
+export const getGPATrends = async (): Promise<GpaTrends[]> => {
+  const response = await apiClient.get<GpaTrends[]>(`${DEPARTMENTS}/department-performance`);
+  console.log("Reposonse",response.data);
+  return response.data;
+}
+

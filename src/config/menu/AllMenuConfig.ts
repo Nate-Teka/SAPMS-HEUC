@@ -18,6 +18,11 @@ import {
   Bell,
   ShieldCheck,
   CalendarCheck,
+  ClipboardCheck,
+  TrendingUp,
+  FileBarChart,
+  CalendarDays,
+  
 } from "lucide-react";
 
 export const systemAdminMenuItems = [
@@ -134,6 +139,14 @@ export const studentMenuItems = [
       { title: "Academic History", url: "/student/history" },
     ],
   },
+];
+
+export const VPMenuItems = [
+  { title: "Dashboard", icon: "LayoutDashboard", url: "/vice-president" },
+  { title: "Department GPA's", icon: "FileBarChart", url: "/vice-president/department-gpas" },
+  { title: "Graduating Students", icon: "GraduationCap", url: "/vice-president/graduating-students" },
+  { title: "Student Retention", icon: "TrendingUp", url: "/vice-president/student-retention" },
+  { title: "Instructor Attendance", icon: "ClipboardCheck", url: "/vice-president/instructor-attendance" },
 ];
 
 export const departmentHeadMenuItems = [

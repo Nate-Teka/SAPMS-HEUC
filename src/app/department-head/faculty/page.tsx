@@ -48,10 +48,10 @@ import { Instructor } from "@/lib/api/instructor/instructor.types";
 export default function StaffManagementPage() {
   const { data: user, isLoading: isLoadingUser } = useCurrentUser();
   const departmentId = user?.departmentId;
-  const departmentName = user?.departmentName || "Department";
+  const departmentName = user?.departmentName || "your";
   const [userToAssign, setUserToAssign] = React.useState<Instructor | null>(null);
   const [activeTab, setActiveTab] = React.useState("department");
-
+  console.log("Current user", user);
   const {
     data: assignedInstructors = [],
     isLoading: isLoadingAssigned,

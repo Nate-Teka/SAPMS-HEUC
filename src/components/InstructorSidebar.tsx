@@ -71,7 +71,6 @@ const InstructorSidebar = () => {
       </SidebarHeader>
 
       <SidebarContent>
-        {/* We assume NavMain handles the menu items beautifully already */}
         <NavMain items={instructorMenuItems} />
       </SidebarContent>
 

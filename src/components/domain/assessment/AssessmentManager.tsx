@@ -37,6 +37,7 @@ import { Label } from "@/components/ui/label";
 import { Trash2, Plus, Lock } from "lucide-react"; 
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { number } from "zod";
 
 interface AssessmentManagerProps {
   courseOfferingId: number; 
@@ -76,8 +77,9 @@ export default function AssessmentManager({ courseOfferingId, courseCode, isInst
         toast.error("Total weight cannot exceed 100%");
         return;
     }
-
+console.log("data", data);
     createAssessment({
+      
       courseOfferingId, 
       name: data.name,
       type: data.type,

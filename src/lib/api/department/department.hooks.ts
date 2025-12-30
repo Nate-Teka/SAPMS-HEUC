@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, UseQueryOptions } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   createDepartment,
@@ -7,6 +7,8 @@ import {
   assignDepartmentHead,
   getUnassignedHeads,
   getUnassignedInstructors,
+  getAverageGPA,
+  getGPATrends,
 } from "./department.api"; 
 import { Department, DepartmentRequest } from "./department.types";
 
@@ -81,3 +83,49 @@ export const useGetUnassignedInstructors = () => {
     queryFn: getUnassignedInstructors,
   });
 };
+
+
+export type AverageGPA = {
+  departmentId: number;
+  departmentName: string;
+  averageGpa: number;
+};
+export type GpaTrends = {
+  semester: number;
+  department: string;
+  gpa: number;
+  enrolledStudents: number;
+  currentGpa: number;
+  semesterChange: number;
+  status: string;
+};
+
+export const useGetAverageGPA = () => {
+  return useQuery<AverageGPA[], Error>({
+    queryKey: ["average-gpa"],
+    queryFn: async () => {
+      try {
+        return await getAverageGPA();
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Failed to fetch average GPA.";
+        toast.error(message);
+        throw err;
+      }
+    },
+  });
+};
+export const useGPATrends = () => {
+  return useQuery<GpaTrends[], Error>({
+    queryKey: ["gpaTrends"],
+    queryFn: async () => {
+      try {
+        return await getGPATrends();
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Failed to fetch GPA trends.";
+        toast.error(message);
+        throw err;
+      }
+    },
+  });
+};
+

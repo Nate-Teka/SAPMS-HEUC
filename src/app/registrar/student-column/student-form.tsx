@@ -109,7 +109,7 @@ export const StudentForm: React.FC<StudentFormProps> = ({
   const { data: departments, isLoading: isLoadingDepts } = useGetDepartments();
   const { data: programs, isLoading: isLoadingProgs } = useGetPrograms();
   const { data: sections, isLoading: isLoadingSections } = useGetSections();
-
+  console.log("sections: ", sections);
   const watchedDeptId = form.watch(
     (isEdit ? "programId" : "departmentId") as "departmentId"
   );
@@ -127,9 +127,11 @@ export const StudentForm: React.FC<StudentFormProps> = ({
     if (!sections || !watchedProgId || !watchedYear) return [];
     return sections.filter(
       (s) =>
-        s.programId === watchedProgId && (s as any).yearLevel === watchedYear
+        // added number casting to make typescript happy and my life easier
+      s.programId === watchedProgId && (s as any).yearLevel === Number(watchedYear)
     );
   }, [sections, watchedProgId, watchedYear]);
+  console.log("filtered sections: ", filteredSections)
 
   const handleSubmit = (values: FormValues) => {
     if (isEdit) {
@@ -310,8 +312,8 @@ export const StudentForm: React.FC<StudentFormProps> = ({
               <FormItem>
                 <FormLabel>Section *</FormLabel>
                 <Select
-                  onValueChange={field.onChange}
-                  value={String(field.value)}
+                  onValueChange={(val) => field.onChange(Number(val))}
+                  value={field.value ? String(field.value) : ""}
                   disabled={isLoadingSections || !watchedProgId || !watchedYear}
                 >
                   <FormControl>

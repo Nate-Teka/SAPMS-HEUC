@@ -5,8 +5,14 @@ import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api/client";
 import API_CONFIG from "@/lib/api/config";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import AssessmentManager from "@/components/domain/assessment/AssessmentManager"; 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import AssessmentManager from "@/components/domain/assessment/AssessmentManager";
 import { Loader2, BookOpen } from "lucide-react";
 import { InstructorCourse } from "@/lib/api/instructor/instructor.types";
 
@@ -16,7 +22,9 @@ export default function InstructorAssessmentsPage() {
   const { data: courses, isLoading } = useQuery({
     queryKey: ["instructor-courses"],
     queryFn: async () => {
-      const { data } = await apiClient.get<InstructorCourse[]>(`${API_CONFIG.ENDPOINTS.INSTRUCTOR}/courses`);
+      const { data } = await apiClient.get<InstructorCourse[]>(
+        `${API_CONFIG.ENDPOINTS.INSTRUCTOR}/courses`
+      );
       return data;
     },
   });
@@ -24,9 +32,9 @@ export default function InstructorAssessmentsPage() {
   const uniqueCourses = React.useMemo(() => {
     if (!courses) return [];
     const seen = new Set<number>();
-    return courses.filter(c => {
+    return courses.filter((c) => {
       if (!c.courseId) return false;
-      
+
       if (seen.has(c.courseId)) {
         return false;
       }
@@ -35,7 +43,9 @@ export default function InstructorAssessmentsPage() {
     });
   }, [courses]);
 
-  const selectedCourse = uniqueCourses.find(c => c.courseId.toString() === selectedCourseId);
+  const selectedCourse = uniqueCourses.find(
+    (c) => c.courseId.toString() === selectedCourseId
+  );
 
   if (isLoading) {
     return (
@@ -47,9 +57,10 @@ export default function InstructorAssessmentsPage() {
 
   return (
     <div className="flex flex-col p-6 space-y-6 w-full animate-in fade-in duration-500">
-      
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Manage Assessments</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          Manage Assessments
+        </h1>
         <p className="text-muted-foreground">
           Configure quizzes, assignments, and exams for your active courses.
         </p>
@@ -62,15 +73,27 @@ export default function InstructorAssessmentsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+          <Select
+            value={selectedCourseId}
+            onValueChange={(value) => {
+              setSelectedCourseId(value);
+              console.log("Selected course ID:", value); // ✅ Log the ID
+            }}
+          >
             <SelectTrigger>
               <SelectValue placeholder="Choose a course to manage..." />
             </SelectTrigger>
             <SelectContent>
               {uniqueCourses.map((course) => (
-                <SelectItem key={course.courseId} value={course.courseId.toString()}>
+                <SelectItem
+                  key={course.courseId}
+                  value={course.courseId.toString()}
+                >
                   <span className="font-medium">{course.courseCode}</span>
-                  <span className="text-muted-foreground"> - {course.courseTitle}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    - {course.courseTitle}
+                  </span>
                 </SelectItem>
               ))}
             </SelectContent>
@@ -80,10 +103,10 @@ export default function InstructorAssessmentsPage() {
 
       {selectedCourseId && selectedCourse ? (
         <div className="border-t pt-6">
-          <AssessmentManager 
-            courseOfferingId={selectedCourse.id} 
+          <AssessmentManager
+            courseOfferingId={selectedCourse.id}
             courseCode={selectedCourse.courseCode}
-            isInstructor={true} 
+            isInstructor={true}
           />
         </div>
       ) : (

@@ -241,7 +241,7 @@ export default function ProgramOfficerScheduler() {
                       <SelectValue placeholder="Department" />
                     </div>
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="">
                     <SelectItem value="ALL">All Departments</SelectItem>
                     {departments?.map((dept: any) => (
                       <SelectItem key={dept.id} value={dept.name}>

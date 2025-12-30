@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronRight } from "lucide-react"
+import { CalendarCheck, ChevronRight, TrendingUp } from "lucide-react"
 import {
   LayoutDashboard,
   Users,
@@ -20,6 +20,9 @@ import {
   ServerCog,
   Bell,
   ShieldCheck,
+  FileBarChart,
+  ClipboardCheck,
+  CalendarDays
 } from "lucide-react"
 
 import {
@@ -41,6 +44,7 @@ import {
 } from "@/components/ui/sidebar"
 import Link from "next/link"
 
+// Fixed import for calendar days for schedule for instructor
 const iconMap = {
   LayoutDashboard,
   Users,
@@ -60,6 +64,11 @@ const iconMap = {
   ServerCog,
   Bell,
   ShieldCheck,
+  TrendingUp,
+  FileBarChart,
+  ClipboardCheck,
+  CalendarDays,
+  CalendarCheck
 }
 
 export function NavMain({

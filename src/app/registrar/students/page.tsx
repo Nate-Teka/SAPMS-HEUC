@@ -225,7 +225,7 @@ export default function StudentManagementPage() {
                 </div>
                 
                 <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
-                    <div className="w-full sm:w-[200px]">
+                    <div className="w-full sm:w-60">
                         <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
                             <SelectTrigger className="h-9 bg-background border-dashed shadow-sm">
                                 <div className="flex items-center gap-2 truncate">
@@ -306,6 +306,7 @@ export default function StudentManagementPage() {
               onSubmit={handleEditSubmit}
               isPending={isUpdating}
               onClose={() => setIsEditModalOpen(false)}
+              
             />
           )}
         </DialogContent>

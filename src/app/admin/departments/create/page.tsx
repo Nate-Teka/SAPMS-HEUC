@@ -316,7 +316,8 @@ export default function DepartmentCreatePage() {
                                   unassignedHeads.length === 0 && "text-muted-foreground"
                                 )}
                               >
-                                <SelectValue placeholder="Select head" />
+                                {/* Changed placeholder so instead of showing select heads when there are none it shows "No available heads" in the placeholder instead of in the dropdown */}
+                                <SelectValue placeholder={unassignedHeads.length === 0 ? "No available heads" : "Select head"} />
                               </SelectTrigger>
                               <SelectContent>
                                 {unassignedHeads.length === 0 ? (

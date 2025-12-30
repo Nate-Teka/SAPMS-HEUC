@@ -258,7 +258,7 @@ export default function CourseOfferingPage() {
               </Select>
             </div>
 
-            <div className="h-10 w-[1px] bg-border mx-2" />
+            <div className="h-10 w-px bg-border mx-2" />
 
             {/* Filter Search */}
             <div className="flex flex-col space-y-2 flex-1">

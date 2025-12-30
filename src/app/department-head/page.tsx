@@ -183,7 +183,7 @@ export default function DepartmentHeadDashboard() {
                     </PieChart>
                 </ResponsiveContainer>
             </div>
-            <div className="flex justify-center gap-6 text-sm text-muted-foreground mt-[-20px]">
+            <div className="flex justify-center gap-6 text-sm text-muted-foreground mt-5">
                 {courseStatusData.map((item) => (
                     <div key={item.name} className="flex items-center gap-2">
                         <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
