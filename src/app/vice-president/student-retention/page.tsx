@@ -188,59 +188,7 @@ const StudentRetention = () => {
         </Card>
 
         {/* Chart 2: Class Standing */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Distribution by Class Standing</CardTitle>
-            <CardDescription>Active student counts by year level</CardDescription>
-          </CardHeader>
-          <div className="px-4 pb-4">
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={retentionByClass}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis
-                  dataKey="semester"
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-                />
-                <YAxis
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-                />
-                <Tooltip
-                  cursor={false}
-                  contentStyle={{
-                    backgroundColor: "var(--card)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "8px",
-                  }}
-                />
-                <Legend />
-                <Bar
-                  dataKey="freshmen"
-                  name="Year 1 (Freshmen)"
-                  fill="var(--chart-1)"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="sophomore"
-                  name="Year 2 (Sophomore)"
-                  fill="var(--chart-2)"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="junior"
-                  name="Year 3 (Junior)"
-                  fill="var(--chart-3)"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="senior"
-                  name="Year 4+ (Senior)"
-                  fill="var(--chart-4)"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
+        <ClassStandingBarChart retentionByClass={retentionByClass}/>
       </div>
 
       {/* Department Analysis Table */}
@@ -263,3 +211,64 @@ const StudentRetention = () => {
 };
 
 export default StudentRetention;
+
+// 1. FIXED: Destructure the props in the function signature
+export function ClassStandingBarChart({ retentionByClass }: { retentionByClass: any[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Distribution by Class Standing</CardTitle>
+        <CardDescription>Active student counts by year level</CardDescription>
+      </CardHeader>
+      <div className="px-4 pb-4">
+        <ResponsiveContainer width="100%" height={300}>
+          {/* 2. Added data check to prevent crashes if data is null */}
+          <BarChart data={retentionByClass || []}>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+            <XAxis
+              dataKey="semester"
+              tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+            />
+            <YAxis
+              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+            />
+            <Tooltip
+              cursor={false}
+              contentStyle={{
+                backgroundColor: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "8px",
+                color: "var(--foreground)" // Fixed tooltip text visibility
+              }}
+            />
+            <Legend />
+            <Bar
+              dataKey="freshmen"
+              name="Year 1 (Freshmen)"
+              fill="var(--chart-1)"
+              radius={[4, 4, 0, 0]}
+            />
+            <Bar
+              dataKey="sophomore"
+              name="Year 2 (Sophomore)"
+              fill="var(--chart-2)"
+              radius={[4, 4, 0, 0]}
+            />
+            <Bar
+              dataKey="junior"
+              name="Year 3 (Junior)"
+              fill="var(--chart-3)"
+              radius={[4, 4, 0, 0]}
+            />
+            <Bar
+              dataKey="senior"
+              name="Year 4+ (Senior)"
+              fill="var(--chart-4)"
+              radius={[4, 4, 0, 0]}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </Card>
+  );
+}
