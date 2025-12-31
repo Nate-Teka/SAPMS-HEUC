@@ -1,4 +1,3 @@
-// File: src/app/vice-president/student-retention/page.tsx
 "use client";
 
 import { MetricCard } from "@/components/MetricCard";
@@ -25,11 +24,9 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 
-// Import the hook and types
 import { useGetRetentionStats } from "@/lib/api/vice-president/vp.hooks";
 import { DepartmentRetention } from "@/lib/api/vice-president/vp.types";
 
-// Columns configuration for the table
 const columns = [
   {
     key: "department",
@@ -76,7 +73,6 @@ const columns = [
 ];
 
 const StudentRetention = () => {
-  // Use the hook to fetch real data
   const { data, isLoading, isError } = useGetRetentionStats();
 
   if (isLoading) {
@@ -99,15 +95,12 @@ const StudentRetention = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
-      {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           title="Overall Retention"
           value={`${metrics.overallRetentionRate}%`}
           subtitle="Current academic year"
           icon={TrendingUp}
-          // Dynamic trending could be added here if backend supported previous year comparison
-          trend={{ value: 0, isPositive: true }} 
           iconClassName="bg-chart-1/10 text-chart-1"
         />
         <MetricCard
@@ -122,7 +115,6 @@ const StudentRetention = () => {
           value={`${metrics.attritionRate}%`}
           subtitle="Year-over-year"
           icon={UserMinus}
-          trend={{ value: 0, isPositive: false }}
           iconClassName="bg-warning/10 text-warning"
         />
         <MetricCard
@@ -187,60 +179,7 @@ const StudentRetention = () => {
           </div>
         </Card>
 
-        {/* Chart 2: Class Standing */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Distribution by Class Standing</CardTitle>
-            <CardDescription>Active student counts by year level</CardDescription>
-          </CardHeader>
-          <div className="px-4 pb-4">
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={retentionByClass}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis
-                  dataKey="semester"
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-                />
-                <YAxis
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-                />
-                <Tooltip
-                  cursor={false}
-                  contentStyle={{
-                    backgroundColor: "var(--card)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "8px",
-                  }}
-                />
-                <Legend />
-                <Bar
-                  dataKey="freshmen"
-                  name="Year 1 (Freshmen)"
-                  fill="var(--chart-1)"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="sophomore"
-                  name="Year 2 (Sophomore)"
-                  fill="var(--chart-2)"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="junior"
-                  name="Year 3 (Junior)"
-                  fill="var(--chart-3)"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="senior"
-                  name="Year 4+ (Senior)"
-                  fill="var(--chart-4)"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
+        <ClassStandingBarChart data={retentionByClass} />
       </div>
 
       {/* Department Analysis Table */}
@@ -254,12 +193,55 @@ const StudentRetention = () => {
             <DataTable 
               data={departmentAnalysis} 
               columns={columns} 
-            />
+              />
           </div>
         </Card>
       </div>
     </div>
   );
 };
-
 export default StudentRetention;
+
+export function ClassStandingBarChart({ data: data }: { data: any }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Distribution by Class Standing</CardTitle>
+        <CardDescription>
+          Active student counts by year level
+        </CardDescription>
+      </CardHeader>
+
+      <div className="px-4 pb-4">
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart data={data}>
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="var(--border)"
+            />
+            <XAxis
+              dataKey="semester"
+              tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+            />
+            <YAxis
+              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+            />
+            <Tooltip
+              cursor={false}
+              contentStyle={{
+                backgroundColor: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "8px",
+              }}
+            />
+            <Legend />
+            <Bar dataKey="freshmen" name="Year 1 (Freshmen)" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="sophomore" name="Year 2 (Sophomore)" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="junior" name="Year 3 (Junior)" fill="var(--chart-3)" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="senior" name="Year 4+ (Senior)" fill="var(--chart-4)" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </Card>
+  );
+}

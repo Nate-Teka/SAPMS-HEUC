@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import { MetricCard } from "@/components/MetricCard";
 import {
   FileBarChart,
@@ -7,6 +7,7 @@ import {
   TrendingUp,
   ClipboardCheck,
   ArrowUpRight,
+  Loader2,
 } from "lucide-react";
 import {
   BarChart,
@@ -16,11 +17,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
 } from "recharts";
 import {
   Card,
@@ -28,41 +24,55 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
+
+// API Hooks
 import { useGetAverageGPA } from "@/lib/api/department/department.hooks";
-import { Value } from "@radix-ui/react-select";
-import { getAverageGPA } from "@/lib/api/department/department.api";
+import { useGetRetentionStats } from "@/lib/api/vice-president/vp.hooks";
+import { useGetGraduationStatus } from "@/lib/api/graduation/gradution.hook"; //
+import { useGetCurrentSemester } from "@/lib/api/academic-semester/academic-semester.hooks"; //
+
+// Shared Components
+import { ClassStandingBarChart } from "./student-retention/page";
+import { GraduationStatusPieChart } from "./graduating-students/page"; //
 
 const Index = () => {
+  // 1. Fetch Semester and Retention Data
+  const { currentSemesterId } = useGetCurrentSemester();
+  const { data: averageGpaData = [], isLoading: averageGpaLoading } = useGetAverageGPA();
+  const { data: retentionStats, isLoading: retentionLoading } = useGetRetentionStats();
+  
+  // 2. Fetch Graduation Data
+  const { data: statusSummary, isLoading: graduationLoading } = useGetGraduationStatus(currentSemesterId);
 
-  const {
-    data: averageGpaData = [],
-    isLoading: averageGpaLoading,
-    error: averageGpaError,
-  } = useGetAverageGPA();
+  // 3. Prepare Data for Charts
+  const stats = useMemo(() => {
+    const totalGpa = averageGpaData.reduce((sum: number, item: any) => sum + item.averageGpa, 0);
+    const avgGpa = averageGpaData.length > 0 ? totalGpa / averageGpaData.length : 0;
+    
+    return {
+      averageGPA: avgGpa,
+      graduatingStudents: statusSummary?.total || 0, // Use real graduation data
+      retentionRate: retentionStats?.metrics.overallRetentionRate || 0,
+      instructorAttendance: 92, 
+    };
+  }, [averageGpaData, retentionStats, statusSummary]);
 
-  const [retentionData, setRetentionData] = useState([]);
-  const [graduationData, setGraduationData] = useState([]);
-  const [metrics, setMetrics] = useState({
-    averageGPA: 0,
-    graduatingStudents: 0,
-    retentionRate: 0,
-    instructorAttendance: 0,
-  });
+  const statusChartData = useMemo(() => {
+    if (!statusSummary) return [];
+    return [
+      { name: "On Track", value: statusSummary.onTrack, color: "#10b981" },
+      { name: "At Risk", value: statusSummary.atRisk, color: "#f59e0b" },
+      { name: "Behind", value: statusSummary.behindSchedule, color: "#ef4444" },
+    ];
+  }, [statusSummary]);
 
-  useEffect(() => {
-    if (!averageGpaData.length) return;
-
-    const total = averageGpaData.reduce(
-      (sum: number, item: any) => sum + item.averageGpa,
-      0
+  if (averageGpaLoading || retentionLoading || graduationLoading) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
     );
-
-    const average = total / averageGpaData.length;
-    setMetrics((prev) => ({
-      ...prev,
-      averageGPA: average,
-    }));
-  }, [averageGpaData]);
+  }
 
   return (
     <div className="space-y-6">
@@ -70,179 +80,69 @@ const Index = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           title="Average GPA"
-          value={metrics.averageGPA.toFixed(2)}
+          value={stats.averageGPA.toFixed(2)}
           subtitle="Across all departments"
           icon={FileBarChart}
-          trend={{ value: 2.3, isPositive: true }}
           iconClassName="bg-chart-1/10 text-chart-1"
         />
         <MetricCard
           title="Graduating Students"
-          value={metrics.graduatingStudents}
+          value={stats.graduatingStudents}
           subtitle="Expected this semester"
           icon={GraduationCap}
-          trend={{ value: 5.8, isPositive: true }}
           iconClassName="bg-chart-2/10 text-chart-2"
         />
         <MetricCard
           title="Retention Rate"
-          value={`${metrics.retentionRate}%`}
+          value={`${stats.retentionRate}%`}
           subtitle="Year-over-year"
           icon={TrendingUp}
-          trend={{ value: 2.2, isPositive: true }}
           iconClassName="bg-chart-3/10 text-chart-3"
         />
         <MetricCard
           title="Instructor Attendance"
-          value={`${metrics.instructorAttendance}%`}
+          value={`${stats.instructorAttendance}%`}
           subtitle="Monthly average"
           icon={ClipboardCheck}
-          trend={{ value: 0.8, isPositive: true }}
           iconClassName="bg-chart-4/10 text-chart-4"
         />
       </div>
 
-      {/* Charts Row */}
+      {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Department GPAs */}
         <Card>
           <CardHeader>
-            <CardTitle>
-              Department GPAs
-              <div className="text-sm text-muted-foreground font-mono">
-                Current semester performance
-              </div>
-            </CardTitle>
+            <CardTitle>Department GPAs</CardTitle>
             <CardDescription>
-              <a
-                href="/vice-president/department-gpas"
-                className="text-sm text-accent hover:text-accent/80 flex items-center gap-1"
-              >
+              <a href="/vice-president/department-gpas" className="text-sm text-accent hover:text-accent/80 flex items-center gap-1">
                 View Details <ArrowUpRight className="h-4 w-4" />
               </a>
             </CardDescription>
           </CardHeader>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={averageGpaData} layout="vertical">
-              {console.log ("gpaData", averageGpaData)}
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis
-                type="number"
-                domain={[0, 4]}
-                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-              />
-              <YAxis
-                dataKey="departmentName"
-                type="category"
-                width={90}
-                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-              />
-              <Tooltip
-                cursor={false}
-                contentStyle={{
-                  backgroundColor: "var(--card)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                }}
-                formatter={(value) => [Number(value).toFixed(2), "GPA"]}
-              />
-              <Bar
-                dataKey="averageGpa"
-                fill="var(--chart-1)"
-                radius={[0, 4, 4, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="p-4">
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={averageGpaData} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis type="number" domain={[0, 4]} tick={{ fontSize: 12 }} />
+                <YAxis dataKey="departmentName" type="category" width={90} tick={{ fontSize: 12 }} />
+                <Tooltip cursor={false} contentStyle={{ backgroundColor: "var(--card)", borderRadius: "8px" }} />
+                <Bar dataKey="averageGpa" fill="var(--chart-1)" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              Student Retention Trend
-              <div className="text-sm text-muted-foreground font-mono">
-                5-year overview
-              </div>
-            </CardTitle>
-            <CardDescription>
-              <a
-                href="/vice-president/student-retention"
-                className="text-sm text-accent hover:text-accent/80 flex items-center gap-1"
-              >
-                View Details <ArrowUpRight className="h-4 w-4" />
-              </a>
-            </CardDescription>
-          </CardHeader>
-          <ResponsiveContainer width="100%" height={280}>
-            <LineChart data={retentionData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis
-                dataKey="year"
-                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-              />
-              <YAxis
-                domain={[75, 100]}
-                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-                tickFormatter={(val) => `${val}%`}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "var(--card)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                }}
-                formatter={(value) => [`${value}%`, "Retention Rate"]}
-              />
-              <Line
-                type="monotone"
-                dataKey="rate"
-                stroke="var(--chart-2)"
-                strokeWidth={3}
-                dot={{ fill: "var(--chart-2)", strokeWidth: 2, r: 5 }}
-                activeDot={{ r: 7, stroke: "var(--chart-2)", strokeWidth: 2 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </Card>
-      </div>
+        {/* Graduation Status Pie Chart */}
+        <GraduationStatusPieChart 
+          statusChartData={statusChartData} 
+          total={statusSummary?.total || 0} 
+        />
 
-      {/* Bottom Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              Graduation Status
-              <div className="text-sm text-muted-foreground font-mono">
-                Current cohort breakdown
-              </div>
-            </CardTitle>
-          </CardHeader>
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie
-                data={graduationData}
-                cx="50%"
-                cy="50%"
-                innerRadius={50}
-                outerRadius={80}
-                paddingAngle={4}
-                dataKey="value"
-              >
-                {graduationData.map((entry: any, index: number) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "var(--card)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "8px",
-                }}
-                formatter={(value) => [`${value}%`, ""]}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </Card>
+        {/* Retention by Class */}
+        <div className="lg:col-span-2">
+           <ClassStandingBarChart data={retentionStats?.retentionByClass}/>
+        </div>
       </div>
     </div>
   );
