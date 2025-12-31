@@ -150,7 +150,6 @@ const GraduatingStudents = () => {
           value={statusSummary?.onTrack || 0}
           subtitle={`${onTrackPct.toFixed(1)}% of total`}
           icon={CheckCircle}
-          trend={{ value: 0, isPositive: true }} // Backend doesn't provide trend yet
           iconClassName="bg-emerald-100 text-emerald-600"
         />
         <MetricCard
@@ -204,6 +203,7 @@ const GraduatingStudents = () => {
                             backgroundColor: "var(--card)",
                             borderRadius: "8px",
                             border: "1px solid var(--border)",
+                            color: "text-foreground",
                         }}
                     />
                 </PieChart>
