@@ -52,21 +52,25 @@ export default function InstructorAttendancePage() {
           icon={ClipboardCheck}
           title="Avg. Attendance" 
           value={data.metrics.averageAttendance} 
+          iconClassName="bg-gray-100 dark:bg-gray-800 text-success"
         />
         <MetricCard
           icon={Users}
           title="Total Faculty" 
           value={data.metrics.totalFaculty} 
+          iconClassName="bg-gray-100 dark:bg-gray-800 text-blue-600"
         />
         <MetricCard
           icon={Award}
           title="Perfect Record" 
           value={data.metrics.perfectAttendance} 
+          iconClassName="bg-gray-100 dark:bg-gray-800 text-success"
         />
         <MetricCard
           icon={AlertCircle}
           title="Below Target" 
           value={data.metrics.belowTarget} 
+          iconClassName="bg-yellow-50 dark:bg-gray-800 text-warning"
         />
       </div>
 
@@ -78,10 +82,18 @@ export default function InstructorAttendancePage() {
             <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data.monthlyTrend}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis domain={[0, 100]} />
-                  <Tooltip />
+                  <CartesianGrid strokeDasharray="1 1" stroke="var(--muted-foreground)" />
+                  <XAxis dataKey="month" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }} />
+                  <YAxis domain={[0, 100]} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
+                  <Tooltip 
+                    cursor={false}
+                    contentStyle={{
+                      backgroundColor: "var(--card)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "8px",
+                      color: "var(--foreground)"
+                    }}
+                  />
                   <Line type="monotone" dataKey="rate" stroke="#8884d8" strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
@@ -97,9 +109,17 @@ export default function InstructorAttendancePage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.departmentAttendance}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="department" />
-                  <YAxis domain={[0, 100]} />
-                  <Tooltip />
+                  <XAxis dataKey="department" tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}/>
+                  <YAxis domain={[0, 100]}  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}/>
+                  <Tooltip 
+                    cursor={false}
+                    contentStyle={{
+                      backgroundColor: "var(--card)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "8px",
+                      color: "var(--foreground)"
+                    }}
+                  />
                   <Bar dataKey="rate" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
