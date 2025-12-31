@@ -10,6 +10,7 @@ import {
   School,
   Microscope,
   Loader2,
+  Scroll,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Toaster } from "sonner";
@@ -61,7 +63,8 @@ export default function RoomManagementPage() {
     ) || [];
 
   return (
-    <div className="flex flex-col p-6 space-y-6 animate-in fade-in duration-500">
+    <ScrollArea className="h-[calc(100vh-64px)] w-full">
+    <div className="flex flex-col p-4 space-y-6 animate-in fade-in duration-500">
       <Toaster position="top-center" richColors />
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -144,6 +147,7 @@ export default function RoomManagementPage() {
         </CardContent>
       </Card>
     </div>
+    </ScrollArea>
   );
 }
 

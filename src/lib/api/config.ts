@@ -1,12 +1,13 @@
 // src/lib/api/config.ts
 const API_CONFIG = {
-  BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080",
+  BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080", 
 
   ENDPOINTS: {
     ACADEMIC_SEMESTERS: "/api/academic-semesters",
     ASSESSMENTS: "/api/assessments",
     AUTH: "/api/auth",
     AUDIT_LOGS: "/api/admin/audit-logs",
+    LOGIN_HISTORY: "/api/admin/login-history",
     CLASS_SESSIONS: "/api/class-sessions",
     COURSES: "/api/courses",
     COURSE_OFFERINGS: "/api/course-offerings",

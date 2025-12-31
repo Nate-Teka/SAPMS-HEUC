@@ -1,12 +1,39 @@
 import apiClient from "../client";
 import API_CONFIG from "../config";
 import { AverageGPA, GpaTrends } from "./department.hooks";
-import { Department, DepartmentRequest, SimpleUser } from "./department.types";
+import { Department, DepartmentRequest, SimpleUser, DeptCourse, DashboardStats, InstructorAttendanceSummary, StudentAttendanceSummary } from "./department.types";
 
 const { DEPARTMENTS } = API_CONFIG.ENDPOINTS;
 
+export const getDepartmentCourses = async (search?: string): Promise<DeptCourse[]> => {
+  const response = await apiClient.get<DeptCourse[]>(`${DEPARTMENTS}/courses`, {
+    params: { search }
+  });
+  return response.data;
+};
+
 export const getDepartments = async (): Promise<Department[]> => {
   const response = await apiClient.get<Department[]>(DEPARTMENTS);
+  return response.data;
+};
+
+export const getMyDepartment = async (): Promise<Department> => {
+  const response = await apiClient.get<Department>(`${DEPARTMENTS}/my-department`);
+  return response.data;
+}
+
+export const getDashboardStats = async (): Promise<DashboardStats> => {
+  const response = await apiClient.get<DashboardStats>(
+    `${DEPARTMENTS}/dashboard-stats`
+  );
+  return response.data;
+};
+
+export const updateDepartment = async (
+  id: number, 
+  data: Partial<Department>
+): Promise<Department> => {
+  const response = await apiClient.put<Department>(`${DEPARTMENTS}/my-department/details`, data);
   return response.data;
 };
 
@@ -23,7 +50,6 @@ export const assignDepartmentHead = async (
   departmentId: number,
   userId: number
 ): Promise<SimpleUser> => {
-  // Your controller uses Long for IDs, so we send numbers
   const response = await apiClient.put<SimpleUser>(
     `${DEPARTMENTS}/${departmentId}/assign-head/${userId}`
   );
@@ -40,6 +66,20 @@ export const getUnassignedHeads = async (): Promise<SimpleUser[]> => {
 export const getUnassignedInstructors = async (): Promise<SimpleUser[]> => {
   const response = await apiClient.get<SimpleUser[]>(
     `${DEPARTMENTS}/unassigned-instructors`
+  );
+  return response.data;
+};
+
+export const getInstructorAttendanceReport = async (): Promise<InstructorAttendanceSummary[]> => {
+  const response = await apiClient.get<InstructorAttendanceSummary[]>(
+    `${DEPARTMENTS}/reports/attendance/instructors`
+  );
+  return response.data;
+};
+
+export const getStudentAttendanceReport = async (): Promise<StudentAttendanceSummary[]> => {
+  const response = await apiClient.get<StudentAttendanceSummary[]>(
+    `${DEPARTMENTS}/reports/attendance/students`
   );
   return response.data;
 };

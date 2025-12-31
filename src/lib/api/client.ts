@@ -9,7 +9,6 @@ const apiClient = axios.create({
   timeout: API_CONFIG.TIMEOUT,
 });
 
-
 apiClient.interceptors.request.use(
   (config) => {
     const token = tokenService.getToken();
@@ -21,16 +20,23 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (typeof window !== "undefined" && error.response?.status === 401) {
-      
-      tokenService.clearToken(); 
+    if (typeof window !== "undefined") {
+      const status = error.response?.status;
 
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
+      if (status === 401) {
+        tokenService.clearToken(); 
+        if (window.location.pathname !== "/login") {
+          window.location.href = "/login";
+        }
+      }
+
+      if (status === 503) {
+        if (window.location.pathname !== "/maintenance") {
+          window.location.href = "/maintenance";
+        }
       }
     }
     return Promise.reject(error);

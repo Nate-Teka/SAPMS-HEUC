@@ -4,7 +4,18 @@ import * as React from "react";
 import * as z from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Search, Users, RefreshCw, Building2, UserCheck } from "lucide-react";
+import { 
+  Plus, 
+  Search, 
+  Users, 
+  RefreshCw, 
+  Building2, 
+  UserCheck, 
+  Briefcase,
+  AlertCircle,
+  MoreVertical,
+  CheckCircle2
+} from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -21,6 +32,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose
+} from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -40,7 +61,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
 const departmentSchema = z.object({
@@ -49,11 +72,10 @@ const departmentSchema = z.object({
 
 type DepartmentFormValues = z.infer<typeof departmentSchema>;
 
-export default function DepartmentCreatePage() {
-  const form = useForm<DepartmentFormValues>({
-    resolver: zodResolver(departmentSchema),
-    defaultValues: { name: "" },
-  });
+export default function DepartmentManagementPage() {
+  const [isCreateOpen, setIsCreateOpen] = React.useState(false);
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [selectedHeads, setSelectedHeads] = React.useState<Record<number, number | undefined>>({});
 
   const { 
     data: departments = [], 
@@ -70,29 +92,33 @@ export default function DepartmentCreatePage() {
   const createDepartment = useCreateDepartment();
   const assignDepartmentHead = useAssignDepartmentHead();
 
-  const [selectedHeads, setSelectedHeads] = React.useState<Record<number, number | undefined>>({});
-  const [searchTerm, setSearchTerm] = React.useState("");
-
   const filteredDepartments = departments.filter((dept) =>
     dept.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const totalDepartments = departments.length;
   const totalAssignedHeads = departments.filter((dept) => dept.departmentHeadName).length;
+  const totalUnassigned = totalDepartments - totalAssignedHeads;
 
-  const onSubmit = (values: DepartmentFormValues) => {
+  const handleRefresh = () => {
+    refetchDepartments();
+    refetchHeads();
+    toast.info("Data refreshed");
+  };
+
+  const handleCreateSubmit = (values: DepartmentFormValues) => {
     createDepartment.mutate(values, {
       onSuccess: () => {
-        form.reset();
+        setIsCreateOpen(false); 
         refetchDepartments();
         refetchHeads();
-        toast.success("Success", {
-          description: "Department created successfully.",
+        toast.success("Department Created", {
+          description: `${values.name} has been added successfully.`,
         });
       },
       onError: (error) => {
-        toast.error("Error", {
-          description: error.message || "Failed to create department.",
+        toast.error("Creation Failed", {
+          description: error.message || "Could not create department.",
         });
       },
     });
@@ -109,259 +135,290 @@ export default function DepartmentCreatePage() {
           refetchDepartments();
           refetchHeads();
           setSelectedHeads((prev) => ({ ...prev, [departmentId]: undefined }));
-          toast.success("Success", {
-            description: "Department head assigned successfully.",
+          toast.success("Head Assigned", {
+            description: "Department leadership has been updated.",
           });
         },
         onError: (error) => {
-          toast.error("Error", {
-            description: error.message || "Failed to assign department head.",
+          toast.error("Assignment Failed", {
+            description: error.message,
           });
         },
       }
     );
   };
 
-  const handleRefresh = () => {
-    refetchDepartments();
-    refetchHeads();
-  };
-
   return (
-    <main className="px-6 py-8 max-w-6xl mx-auto space-y-10">
-      {/* Notion-style Title */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-4xl font-semibold tracking-tight">Departments</h1>
-          <p className="text-muted-foreground mt-1 text-base">
-            Create departments and assign department heads.
+    <main className="flex flex-col p-6 md:p-8 space-y-8 animate-in fade-in duration-500 min-h-screen bg-background/50">
+      
+      {/* --- Header Section --- */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
+            <Building2 className="h-8 w-8 text-primary" />
+            Departments
+          </h1>
+          <p className="text-muted-foreground text-lg">
+            Manage organizational structure and leadership assignments.
           </p>
         </div>
-        <Button variant="outline" size="icon" onClick={handleRefresh}>
-          <RefreshCw className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={handleRefresh} className="gap-2">
+            <RefreshCw className="h-4 w-4" /> Refresh
+          </Button>
+          <CreateDepartmentDialog 
+            isOpen={isCreateOpen} 
+            onOpenChange={setIsCreateOpen} 
+            onSubmit={handleCreateSubmit} 
+            isPending={createDepartment.isPending} 
+          />
+        </div>
       </div>
 
-      {/* Stats Cards */}
-      <section className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        <Card className="shadow-md">
-          <CardHeader className="pb-2">
-            <CardDescription>Total Departments</CardDescription>
-            <CardTitle className="text-3xl font-bold">
-              {isLoadingDepartments ? <Skeleton className="h-8 w-16" /> : totalDepartments}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Building2 className="h-4 w-4" />
-              <span>All departments in the institution</span>
+      {/* --- Stats Overview --- */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatsCard 
+          title="Total Departments" 
+          value={totalDepartments} 
+          icon={Briefcase} 
+          loading={isLoadingDepartments}
+          className="border-l-4 border-l-blue-500"
+        />
+        <StatsCard 
+          title="Heads Assigned" 
+          value={totalAssignedHeads} 
+          icon={UserCheck} 
+          loading={isLoadingDepartments}
+          className="border-l-4 border-l-emerald-500"
+        />
+        <StatsCard 
+          title="Vacant Positions" 
+          value={totalUnassigned} 
+          icon={AlertCircle} 
+          loading={isLoadingDepartments}
+          className="border-l-4 border-l-amber-500"
+        />
+      </div>
+
+      {/* --- Main Directory Card --- */}
+      <Card className="border shadow-sm bg-card">
+        <CardHeader className="pb-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="space-y-1">
+              <CardTitle>Department Directory</CardTitle>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-md">
-          <CardHeader className="pb-2">
-            <CardDescription>Assigned Heads</CardDescription>
-            <CardTitle className="text-3xl font-bold">
-              {isLoadingDepartments ? <Skeleton className="h-8 w-16" /> : totalAssignedHeads}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <UserCheck className="h-4 w-4" />
-              <span>Departments with assigned heads</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Optional: Unassigned Potential Heads */}
-        <Card className="shadow-md">
-          <CardHeader className="pb-2">
-            <CardDescription>Unassigned Potential Heads</CardDescription>
-            <CardTitle className="text-3xl font-bold">
-              {isLoadingHeads ? <Skeleton className="h-8 w-16" /> : unassignedHeads.length}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Users className="h-4 w-4" />
-              <span>Available users for head assignment</span>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="grid gap-10 grid-cols-1">
-        {/* Create Department */}
-        <Card className="shadow-md">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Plus className="h-5 w-5" />
-              Create a New Department
-            </CardTitle>
-            <CardDescription>
-              Add a new department to your institution.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(onSubmit)}
-                className="space-y-5"
-              >
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium">
-                        Department Name
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g. School of Computing"
-                          className="h-11 rounded-xl"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <Button
-                  type="submit"
-                  size="lg"
-                  className="w-full h-11 rounded-xl font-medium"
-                  disabled={createDepartment.isPending}
-                >
-                  {createDepartment.isPending ? "Creating…" : "Create Department"}
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
-
-        {/* Assign Heads */}
-        <Card className="shadow-md">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5" />
-              Assign Department Heads
-            </CardTitle>
-            <CardDescription>
-              Choose a head for each department.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {/* Search Bar */}
-            <div className="relative mb-6">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <div className="relative w-full md:w-72">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search departments..."
-                className="h-11 rounded-xl pl-10"
+                className="pl-9 bg-background"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-
-            {/* Table */}
-            {isLoadingDepartments ? (
-              <div className="space-y-4">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {isLoadingDepartments ? (
+            <div className="p-8 space-y-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-4">
+                  <Skeleton className="h-12 w-12 rounded-full" />
+                  <div className="space-y-2 flex-1">
+                    <Skeleton className="h-4 w-[200px]" />
+                    <Skeleton className="h-4 w-[150px]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredDepartments.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
+              <div className="bg-muted/50 p-4 rounded-full mb-3">
+                <Building2 className="h-8 w-8 opacity-50" />
               </div>
-            ) : filteredDepartments.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">No departments found.</p>
-            ) : (
-              <div className="rounded-xl border overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Current Head</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredDepartments.map((dept) => (
-                      <TableRow
-                        key={dept.id}
-                        className="hover:bg-muted/50 transition-colors"
-                      >
-                        <TableCell className="font-medium">{dept.name}</TableCell>
-                        <TableCell>
-                          {dept.departmentHeadName ? (
-                            <Badge variant="secondary">{dept.departmentHeadName}</Badge>
-                          ) : (
-                            <Badge variant="outline">No head assigned</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-3">
-                            <Select
-                              disabled={isLoadingHeads || unassignedHeads.length === 0}
-                              value={selectedHeads[dept.id]?.toString() ?? ""}
-                              onValueChange={(value) =>
-                                setSelectedHeads((prev) => ({
-                                  ...prev,
-                                  [dept.id]: Number(value),
-                                }))
-                              }
-                            >
-                              <SelectTrigger
-                                className={cn(
-                                  "w-[220px] h-9 rounded-lg",
-                                  unassignedHeads.length === 0 && "text-muted-foreground"
-                                )}
-                              >
-                                {/* Changed placeholder so instead of showing select heads when there are none it shows "No available heads" in the placeholder instead of in the dropdown */}
-                                <SelectValue placeholder={unassignedHeads.length === 0 ? "No available heads" : "Select head"} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {unassignedHeads.length === 0 ? (
-                                  <div className="px-3 py-2 text-sm text-muted-foreground">
-                                    No available heads
-                                  </div>
-                                ) : (
-                                  unassignedHeads.map((head) => (
-                                    <SelectItem
-                                      key={head.id}
-                                      value={head.id.toString()}
-                                      className="py-2"
-                                    >
-                                      {head.firstName} {head.lastName}
-                                      <span className="text-muted-foreground ml-1 text-xs">
-                                        ({head.email})
-                                      </span>
-                                    </SelectItem>
-                                  ))
-                                )}
-                              </SelectContent>
-                            </Select>
-                            <Button
-                              size="sm"
-                              className="h-9 rounded-lg"
-                              disabled={
-                                !selectedHeads[dept.id] ||
-                                assignDepartmentHead.isPending
-                              }
-                              onClick={() => handleAssign(dept.id)}
-                            >
-                              Assign
-                            </Button>
+              <h3 className="text-lg font-medium text-foreground">No departments found</h3>
+              <p className="text-sm">Try adjusting your search terms or create a new one.</p>
+            </div>
+          ) : (
+            <div className="rounded-md border-t">
+              <Table>
+                <TableHeader className="bg-muted/40">
+                  <TableRow>
+                    <TableHead className="w-[300px] pl-6">Department Name</TableHead>
+                    <TableHead>Leadership Status</TableHead>
+                    <TableHead className="text-right pr-6">Management</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredDepartments.map((dept) => (
+                    <TableRow key={dept.id} className="group hover:bg-muted/30 transition-colors">
+                      <TableCell className="pl-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <Building2 className="h-5 w-5 text-primary" />
                           </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </section>
+                          <span className="font-semibold text-foreground">{dept.name}</span>
+                        </div>
+                      </TableCell>
+                      
+                      <TableCell>
+                        {dept.departmentHeadName ? (
+                          <div className="flex items-center gap-3">
+                            <Avatar className="h-8 w-8 border border-border">
+                              <AvatarImage src={`https://api.dicebear.com/7.x/initials/svg?seed=${dept.departmentHeadName}`} />
+                              <AvatarFallback>{dept.departmentHeadName.substring(0, 2).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex flex-col">
+                              <span className="text-sm font-medium text-foreground">{dept.departmentHeadName}</span>
+                              <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                <CheckCircle2 className="h-3 w-3 text-emerald-500" /> Assigned Head
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <Badge variant="outline" className="border-dashed border-amber-300 text-amber-600 bg-amber-50 px-2 py-1">
+                            Unassigned
+                          </Badge>
+                        )}
+                      </TableCell>
+
+                      <TableCell className="text-right pr-6">
+                        <div className="flex items-center justify-end gap-2">
+                          <Select
+                            disabled={isLoadingHeads || unassignedHeads.length === 0}
+                            value={selectedHeads[dept.id]?.toString() ?? ""}
+                            onValueChange={(value) =>
+                              setSelectedHeads((prev) => ({
+                                ...prev,
+                                [dept.id]: Number(value),
+                              }))
+                            }
+                          >
+                            <SelectTrigger className="w-[180px] h-9 text-xs">
+                              {/* Changed placeholder so instead of showing select heads when there are none it shows "No available heads" in the placeholder instead of in the dropdown */}
+                                <SelectValue placeholder={unassignedHeads.length === 0 ? "No available heads" : "Select new head..."} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {unassignedHeads.length === 0 ? (
+                                <div className="p-2 text-xs text-muted-foreground text-center">No candidates available</div>
+                              ) : (
+                                unassignedHeads.map((head) => (
+                                  <SelectItem key={head.id} value={head.id.toString()}>
+                                    <div className="flex flex-col text-left">
+                                      <span className="font-medium">{head.firstName} {head.lastName}</span>
+                                      <span className="text-[10px] text-muted-foreground">{head.email}</span>
+                                    </div>
+                                  </SelectItem>
+                                ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                          
+                          <Button 
+                            size="sm" 
+                            variant="primary"
+                            disabled={!selectedHeads[dept.id] || assignDepartmentHead.isPending}
+                            onClick={() => handleAssign(dept.id)}
+                            className="h-9 shadow-sm"
+                          >
+                            Assign
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </main>
+  );
+}
+
+// --- Sub-Components ---
+
+function StatsCard({ title, value, icon: Icon, loading, className }: any) {
+  return (
+    <Card className={cn("shadow-sm bg-card", className)}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        <Icon className="h-4 w-4 text-muted-foreground" />
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <Skeleton className="h-8 w-16" />
+        ) : (
+          <div className="text-2xl font-bold">{value}</div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function CreateDepartmentDialog({ 
+  isOpen, 
+  onOpenChange, 
+  onSubmit, 
+  isPending 
+}: { 
+  isOpen: boolean; 
+  onOpenChange: (open: boolean) => void; 
+  onSubmit: (values: DepartmentFormValues) => void;
+  isPending: boolean;
+}) {
+  const form = useForm<DepartmentFormValues>({
+    resolver: zodResolver(departmentSchema),
+    defaultValues: { name: "" },
+  });
+
+  // Reset form when dialog closes
+  React.useEffect(() => {
+    if (!isOpen) form.reset();
+  }, [isOpen, form]);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button className="shadow-md gap-2">
+          <Plus className="h-4 w-4" /> Create Department
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Create Department</DialogTitle>
+          <DialogDescription>
+            Enter the name for the new department. Click save when you're done.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Department Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Computer Science" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Creating..." : "Create Department"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
   );
 }

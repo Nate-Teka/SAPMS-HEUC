@@ -5,6 +5,7 @@ import {
   CourseOfferingRequest,
   UpdateScheduleRequest,
   BulkCourseOfferingRequest,
+  CopySemesterRequest,
 } from "./courseOffering.types";
 
 const getErrorMessage = (error: any) => {
@@ -22,6 +23,27 @@ export const useGetOfferingsBySemester = (semesterId: number) => {
     queryKey: ["courseOfferings", "semester", semesterId],
     queryFn: () => courseOfferingApi.getOfferingsBySemester(semesterId),
     enabled: !!semesterId,
+  });
+};
+
+export const useCopySemesterOfferings = (onSuccess?: () => void) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CopySemesterRequest) =>
+      courseOfferingApi.copySemesterOfferings(data),
+    onSuccess: (message) => {
+      queryClient.invalidateQueries({ queryKey: ["courseOfferings"] });
+      toast.success("Semester Copy Successful", {
+        description: message, 
+      });
+      onSuccess?.();
+    },
+    onError: (error: any) => {
+      toast.error("Copy Failed", {
+        description:
+          error.response?.data?.message || "Could not copy offerings.",
+      });
+    },
   });
 };
 

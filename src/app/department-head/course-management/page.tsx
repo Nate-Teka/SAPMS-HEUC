@@ -10,25 +10,42 @@ import {
   Search,
   BookOpen,
   GraduationCap,
+import {
+  Loader2,
+  PlusCircle,
+  BookOpen,
+  GraduationCap,
   Layers,
-  ChevronsUpDown,
-  Check,
   X,
 } from "lucide-react";
 import { Toaster } from "sonner";
-
-// --- UI Components ---
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
-  DialogClose,
 } from "@/components/ui/dialog";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import {
+  useGetDepartmentCourses,
+  useCreateCourse,
+} from "@/lib/api/course/course.hooks";
+import { useGetDepartmentPrograms } from "@/lib/api/program/program.hooks";
+import { useCurrentUser } from "@/lib/api/auth/auth.hooks";
+import {
+  CreateCourseRequest,
+  PrerequisiteRequest,
+} from "@/lib/api/course/course.types";
+import { Program } from "@/lib/api/program/program.types";
+
+import { columns } from "./columns";
+import { DataTable } from "./data-table";
+import { Input } from "@/components/ui/input";
 import {
   Form,
   FormControl,
@@ -67,26 +84,11 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
-// --- API & Hooks ---
-import {
-  useGetDepartmentCourses,
-  useCreateCourse,
-} from "@/lib/api/course/course.hooks";
-import { useGetDepartmentPrograms } from "@/lib/api/program/program.hooks";
-import { useCurrentUser } from "@/lib/api/auth/auth.hooks";
-import {
-  Course,
-  CreateCourseRequest,
-  PrerequisiteRequest,
-} from "@/lib/api/course/course.types";
-import { Program } from "@/lib/api/program/program.types";
-
-import { columns } from "./columns";
-import { DataTable } from "./data-table";
-
-// --- Schema ---
 const courseFormSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   courseCode: z.string().min(3, "Course code must be at least 3 characters"),
@@ -104,14 +106,24 @@ export default function CourseManagementPage() {
   const { data: user, isLoading: isLoadingUser } = useCurrentUser();
   const departmentId = user?.departmentId;
   const [isModalOpen, setIsModalOpen] = React.useState(false);
-  const { data: courseData, isLoading: isLoadingCourses } =
-    useGetDepartmentCourses(departmentId!);
-  const courses = courseData?.content || [];
+  const [pagination, setPagination] = React.useState({
+    pageIndex: 0,
+    pageSize: 10,
+  });
 
-  // Metrics
+  const { data: courseData, isLoading: isLoadingCourses } =
+    useGetDepartmentCourses(
+      departmentId!,
+      pagination.pageIndex,
+      pagination.pageSize
+    );
+
+  const courses = courseData?.content || [];
+  const totalPages = courseData?.totalPages || 0;
   const metrics = React.useMemo(() => {
+    const total = courseData?.totalElements || courses.length;
     return {
-      total: courses.length,
+      total: total,
       avgCredits: courses.length
         ? (
             courses.reduce((acc, c) => acc + c.credits, 0) / courses.length
@@ -119,29 +131,26 @@ export default function CourseManagementPage() {
         : 0,
       majorCourses: courses.filter((c) => c.category === "MAJOR").length,
     };
-  }, [courses]);
+  }, [courseData, courses]);
 
-  if (isLoadingUser || !user) {
+  if (isLoadingUser)
     return (
       <div className="h-screen flex items-center justify-center">
         <Loader2 className="animate-spin h-8 w-8 text-primary" />
       </div>
     );
-  }
-
-  if (!departmentId) {
+  if (!departmentId)
     return (
       <div className="p-8 text-red-500 font-bold">
         Access Denied: No Department Assigned
       </div>
     );
-  }
 
   return (
+    <ScrollArea className="h-[calc(100vh-64px)] w-full">
     <div className="container mx-auto space-y-8">
       <Toaster position="top-center" richColors />
 
-      {/* --- Page Header --- */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
@@ -175,7 +184,6 @@ export default function CourseManagementPage() {
 
       <Separator />
 
-      {/* --- Metrics Grid --- */}
       <div className="grid gap-4 md:grid-cols-3">
         <StatCard
           title="Total Courses"
@@ -200,7 +208,6 @@ export default function CourseManagementPage() {
         />
       </div>
 
-      {/* --- Main Table Card --- */}
       <Card className="border-none shadow-sm bg-background">
         <CardHeader className="px-6 pt-4 pb-4">
           <div className="flex items-center justify-between p-4 bg-muted/40 rounded-lg border">
@@ -209,10 +216,9 @@ export default function CourseManagementPage() {
                 Course Directory
               </span>
               <span className="text-xs text-muted-foreground">
-                Showing all approved courses
+                Showing page {pagination.pageIndex + 1} of {totalPages}
               </span>
             </div>
-            {/* Search is handled inside DataTable, but we can add filters here later */}
           </div>
         </CardHeader>
         <CardContent className="px-5">
@@ -225,6 +231,12 @@ export default function CourseManagementPage() {
             <DataTable
               columns={columns}
               data={courses}
+              pageCount={totalPages}
+              pageIndex={pagination.pageIndex}
+              pageSize={pagination.pageSize}
+              onPageChange={(newPageIndex) =>
+                setPagination((prev) => ({ ...prev, pageIndex: newPageIndex }))
+              }
               filterColumnId="title"
               filterPlaceholder="Search by title..."
             />
@@ -232,10 +244,10 @@ export default function CourseManagementPage() {
         </CardContent>
       </Card>
     </div>
+    </ScrollArea>
   );
 }
 
-// --- STAT CARD ---
 function StatCard({ title, value, icon: Icon, color, bg }: any) {
   return (
     <Card>
@@ -252,7 +264,6 @@ function StatCard({ title, value, icon: Icon, color, bg }: any) {
   );
 }
 
-// --- ADD COURSE FORM ---
 interface AddCourseFormProps {
   departmentId: number;
   onFormSubmit: () => void;
@@ -274,7 +285,11 @@ function AddCourseForm({ departmentId, onFormSubmit }: AddCourseFormProps) {
 
   const { data: programs, isLoading: isLoadingPrograms } =
     useGetDepartmentPrograms(departmentId);
-  const { data: allDeptCourses } = useGetDepartmentCourses(departmentId);
+  const { data: allDeptCourses } = useGetDepartmentCourses(
+    departmentId,
+    0,
+    100
+  );
   const deptCourseList = allDeptCourses?.content || [];
   const { mutate: createCourse, isPending: isCreating } = useCreateCourse();
 
@@ -304,7 +319,6 @@ function AddCourseForm({ departmentId, onFormSubmit }: AddCourseFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        {/* ROW 1: Basic Identifiers */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField
             control={form.control}
@@ -334,7 +348,6 @@ function AddCourseForm({ departmentId, onFormSubmit }: AddCourseFormProps) {
           />
         </div>
 
-        {/* ROW 2: Program & Category */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField
             control={form.control}
@@ -390,7 +403,6 @@ function AddCourseForm({ departmentId, onFormSubmit }: AddCourseFormProps) {
           />
         </div>
 
-        {/* ROW 3: Logistics */}
         <div className="grid grid-cols-2 gap-4 bg-muted/30 p-3 rounded-lg border">
           <FormField
             control={form.control}
@@ -432,7 +444,6 @@ function AddCourseForm({ departmentId, onFormSubmit }: AddCourseFormProps) {
           />
         </div>
 
-        {/* Prerequisites Multi-Select */}
         <FormField
           control={form.control}
           name="prerequisiteCourseIds"
@@ -497,7 +508,7 @@ function AddCourseForm({ departmentId, onFormSubmit }: AddCourseFormProps) {
                   </Command>
                 </PopoverContent>
               </Popover>
-              {/* Badges Display */}
+
               <div className="flex flex-wrap gap-2 mt-2">
                 {(field.value || []).map((id) => {
                   const c = deptCourseList.find((x) => x.id === id);
@@ -522,7 +533,6 @@ function AddCourseForm({ departmentId, onFormSubmit }: AddCourseFormProps) {
           )}
         />
 
-        {/* Description */}
         <FormField
           control={form.control}
           name="description"

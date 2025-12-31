@@ -36,7 +36,6 @@ export const instructorApi = {
   },
 
   getMyCourses: async (): Promise<InstructorCourse[]> => {
-    // Uses API_CONFIG.ENDPOINTS.INSTRUCTOR
     const response = await apiClient.get<InstructorCourse[]>(
       `${INSTRUCTOR}/courses`
     );

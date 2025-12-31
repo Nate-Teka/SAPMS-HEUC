@@ -22,7 +22,6 @@ export const useAssignStaff = (onSuccess?: () => void) => {
   return useMutation({
     mutationFn: instructorApi.assignStaffToDepartment,
     onSuccess: (data) => {
-      // Refetch both lists
       queryClient.invalidateQueries({ queryKey: ["instructors"] });
       toast.success("Staff Assigned", {
         description: `${data.firstName} ${data.lastName} has been assigned to the department.`,

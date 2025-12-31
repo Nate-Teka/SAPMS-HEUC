@@ -5,7 +5,7 @@ export const useNotifications = () => {
   return useQuery({
     queryKey: ["notifications"],
     queryFn: () => notificationApi.getAll(),
-    refetchInterval: 30000, // Poll every 30s
+    refetchInterval: 30000,
   });
 };
 

@@ -21,20 +21,20 @@ import { getColumns, StudentColumnActions } from "../student-column/column";
 import { DataTable } from "../student-column/student-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { 
     Plus, 
     Upload, 
     Search, 
     Users, 
-    UserCheck,
-    Clock,
-    Loader2,
-    Filter,
+    UserCheck, 
+    Clock, 
+    Loader2, 
     Building2,
-    GraduationCap
+    FileSpreadsheet,
+    MoreHorizontal
 } from "lucide-react";
 import {
   Dialog,
@@ -50,6 +50,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -71,7 +72,7 @@ export default function StudentManagementPage() {
   const [selectedStudent, setSelectedStudent] = React.useState<Student | null>(null);
 
   const [search, setSearch] = React.useState("");
-  const [statusFilter, setStatusFilter] = React.useState<string>("ALL");
+  const [statusTab, setStatusTab] = React.useState<string>("ALL"); 
   const [departmentFilter, setDepartmentFilter] = React.useState<string>("ALL");
   const [debouncedSearch] = useDebounce(search, 500);
   const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: 10 });
@@ -85,20 +86,21 @@ export default function StudentManagementPage() {
   const { data: sections = [] } = useGetSections();
   const { data: departments = [] } = useGetDepartments(); 
 
+  const { mutate: registerStudent, isPending: isRegistering } = useRegisterStudent();
+  const { mutate: updateStudent, isPending: isUpdating } = useUpdateStudent();
+  const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
+
   type StudentsPage = { content: Student[]; totalPages: number };
   const pageDataTyped = pageData as StudentsPage | undefined;
-  
   const allStudents = pageDataTyped?.content ?? [];
-  
+  const pageCount = pageDataTyped?.totalPages ?? 0;
   const filteredStudents = React.useMemo(() => {
       return allStudents.filter(s => {
-          const matchesStatus = statusFilter === "ALL" ? true : s.status === statusFilter;
+          const matchesStatus = statusTab === "ALL" ? true : s.status === statusTab;
           const matchesDept = departmentFilter === "ALL" ? true : s.departmentName === departmentFilter;
           return matchesStatus && matchesDept;
       });
-  }, [allStudents, statusFilter, departmentFilter]);
-
-  const pageCount = pageDataTyped?.totalPages ?? 0;
+  }, [allStudents, statusTab, departmentFilter]);
 
   const stats = React.useMemo(() => {
     return { 
@@ -108,10 +110,6 @@ export default function StudentManagementPage() {
     };
   }, [allStudents, pageDataTyped]);
 
-  const { mutate: registerStudent, isPending: isRegistering } = useRegisterStudent();
-  const { mutate: updateStudent, isPending: isUpdating } = useUpdateStudent();
-  const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
-
   const handleAddSubmit = (data: RegisterStudentRequest) => {
     registerStudent(data, { onSuccess: () => setIsAddModalOpen(false) });
   };
@@ -120,33 +118,20 @@ export default function StudentManagementPage() {
     if (!selectedStudent) return;
     updateStudent(
       { id: selectedStudent.id, data },
-      { onSuccess: () => {
-          setIsEditModalOpen(false);
-          setSelectedStudent(null);
-        },
-      }
+      { onSuccess: () => { setIsEditModalOpen(false); setSelectedStudent(null); } }
     );
   };
 
   const handleDeleteConfirm = () => {
     if (!selectedStudent) return;
     deleteStudent(selectedStudent.id, {
-      onSuccess: () => {
-        setIsDeleteAlertOpen(false);
-        setSelectedStudent(null);
-      },
+      onSuccess: () => { setIsDeleteAlertOpen(false); setSelectedStudent(null); },
     });
   };
 
   const columnActions: StudentColumnActions = {
-    onEdit: (student) => {
-      setSelectedStudent(student);
-      setIsEditModalOpen(true);
-    },
-    onDelete: (student) => {
-      setSelectedStudent(student);
-      setIsDeleteAlertOpen(true);
-    },
+    onEdit: (student) => { setSelectedStudent(student); setIsEditModalOpen(true); },
+    onDelete: (student) => { setSelectedStudent(student); setIsDeleteAlertOpen(true); },
   };
 
   const columns = React.useMemo(
@@ -155,134 +140,138 @@ export default function StudentManagementPage() {
   );
 
   return (
-    <div className="flex flex-col p-6 space-y-6 animate-in fade-in duration-500">
+    <ScrollArea className="h-[calc(100vh-64px)] w-full">
+    <div className="flex flex-col p-6 space-y-8 animate-in fade-in duration-500 bg-background/50 min-h-screen">
       
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Student Registry</h1>
-          <p className="text-sm text-muted-foreground">Manage student records, enrollment status, and biographical data.</p>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">Student Registry</h1>
+          <p className="text-muted-foreground mt-1">
+            Manage student enrollments, academic records, and department assignments.
+          </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setIsBulkModalOpen(true)} className="gap-2 bg-background">
-            <Upload className="h-4 w-4" /> Import CSV
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setIsBulkModalOpen(true)} className="gap-2 bg-background shadow-sm">
+            <FileSpreadsheet className="h-4 w-4 text-green-600" /> Import CSV
           </Button>
           <PromoteStudentsDialog/>
-          <Button onClick={() => setIsAddModalOpen(true)} className="gap-2">
+          <Button onClick={() => setIsAddModalOpen(true)} className="gap-2 shadow-sm">
             <Plus className="h-4 w-4" /> Add Student
           </Button>
         </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="border shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Total Students</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold">{stats.total}</div>
-                <p className="text-xs text-muted-foreground mt-1">Registered in system</p>
-            </CardContent>
-        </Card>
-        <Card className="border shadow-sm bg-green-50/30 dark:bg-green-900/10 border-green-100 dark:border-green-900">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-green-600 dark:text-green-400">Active Status</CardTitle>
-                <UserCheck className="h-4 w-4 text-green-600 dark:text-green-400" />
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold text-foreground">{stats.active}</div>
-                <p className="text-xs text-muted-foreground mt-1">Currently enrolled</p>
-            </CardContent>
-        </Card>
-        <Card className="border shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Pending</CardTitle>
-                <Clock className="h-4 w-4 text-amber-600" />
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold text-foreground">{stats.pending}</div>
-                <p className="text-xs text-muted-foreground mt-1">Awaiting enrollment</p>
-            </CardContent>
-        </Card>
+        <StatsCard 
+            title="Total Students" 
+            value={stats.total} 
+            icon={Users} 
+            color="bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-400" 
+        />
+        <StatsCard 
+            title="Active Enrolled" 
+            value={stats.active} 
+            icon={UserCheck} 
+            color="bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400" 
+        />
+        <StatsCard 
+            title="Pending Approval" 
+            value={stats.pending} 
+            icon={Clock} 
+            color="bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400" 
+        />
       </div>
 
       <Separator />
 
-      <Card className="border shadow-sm bg-background">
-        <CardContent className="p-0">
-            <div className="flex flex-col xl:flex-row items-center justify-between p-4 gap-4 border-b bg-muted/5">
-                <div className="relative w-full xl:w-96">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Search by name or ID..."
-                        value={search}
-                        onChange={(e) => {
-                            setSearch(e.target.value);
-                            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-                        }}
-                        className="pl-9 h-9 bg-background"
-                    />
-                </div>
+      <div className="space-y-4">
+        
+        <Tabs defaultValue="ALL" onValueChange={setStatusTab} className="w-full">
+            <div className="flex flex-col xl:flex-row items-center justify-between gap-4 mb-4">
                 
-                <div className="flex flex-col sm:flex-row gap-2 w-full xl:w-auto">
-                    <div className="w-full sm:w-60">
-                        <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-                            <SelectTrigger className="h-9 bg-background border-dashed shadow-sm">
-                                <div className="flex items-center gap-2 truncate">
-                                    <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-                                    <SelectValue placeholder="Department" />
-                                </div>
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="ALL">All Departments</SelectItem>
-                                {departments.map((dept: any) => (
-                                    <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
+                <TabsList className="grid w-full xl:w-auto grid-cols-3 h-10">
+                    <TabsTrigger value="ALL">All Students</TabsTrigger>
+                    <TabsTrigger value="ACTIVE">Active</TabsTrigger>
+                    <TabsTrigger value="PENDING">Pending</TabsTrigger>
+                </TabsList>
 
-                    <div className="w-full sm:w-[150px]">
-                        <Select value={statusFilter} onValueChange={setStatusFilter}>
-                            <SelectTrigger className="h-9 bg-background border-dashed shadow-sm">
-                                <div className="flex items-center gap-2">
-                                    <Filter className="h-3.5 w-3.5 text-muted-foreground" />
-                                    <SelectValue placeholder="Status" />
-                                </div>
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="ALL">All Statuses</SelectItem>
-                                <SelectItem value="ACTIVE">Active</SelectItem>
-                                <SelectItem value="PENDING">Pending</SelectItem>
-                                <SelectItem value="INACTIVE">Inactive</SelectItem>
-                            </SelectContent>
-                        </Select>
+                <div className="flex flex-col sm:flex-row gap-3 w-full xl:w-auto">
+                    <div className="relative w-full sm:w-72">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search by name, ID, or email..."
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+                            }}
+                            className="pl-9 bg-background"
+                        />
                     </div>
+                    <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                        <SelectTrigger className="w-full sm:w-[200px] bg-background">
+                            <div className="flex items-center gap-2 truncate">
+                                <Building2 className="h-4 w-4 text-muted-foreground" />
+                                <SelectValue placeholder="Department" />
+                            </div>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="ALL">All Departments</SelectItem>
+                            {departments.map((dept: any) => (
+                                <SelectItem key={dept.id} value={dept.name}>{dept.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
-            {isLoadingStudents ? (
-                <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-                    <Loader2 className="h-8 w-8 animate-spin mb-2" />
-                    <p className="text-sm">Fetching student records...</p>
-                </div>
-            ) : (
-                <DataTable
-                    columns={columns}
-                    data={filteredStudents}
-                    pageCount={pageCount}
-                    pageIndex={pagination.pageIndex}
-                    pageSize={pagination.pageSize}
-                    onPageChange={(pageIndex) => setPagination((prev) => ({ ...prev, pageIndex }))}
-                />
-            )}
-        </CardContent>
-      </Card>
+
+            <TabsContent value={statusTab} className="mt-0">
+                <Card className="border shadow-sm bg-card">
+                    <CardContent className="p-0">
+                        {isLoadingStudents ? (
+                            <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
+                                <Loader2 className="h-8 w-8 animate-spin mb-4 text-primary" />
+                                <p className="text-sm font-medium">Fetching student records...</p>
+                            </div>
+                        ) : filteredStudents.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
+                                <div className="h-12 w-12 bg-muted rounded-full flex items-center justify-center mb-4">
+                                    <Search className="h-6 w-6 opacity-50" />
+                                </div>
+                                <p className="text-lg font-medium text-foreground">No students found</p>
+                                <p className="text-sm">Try adjusting your search or filters.</p>
+                                {(search || departmentFilter !== "ALL") && (
+                                    <Button 
+                                        variant="primary" 
+                                        onClick={() => { setSearch(""); setDepartmentFilter("ALL"); }}
+                                        className="mt-2"
+                                    >
+                                        Clear filters
+                                    </Button>
+                                )}
+                            </div>
+                        ) : (
+                            <DataTable
+                                columns={columns}
+                                data={filteredStudents}
+                                pageCount={pageCount}
+                                pageIndex={pagination.pageIndex}
+                                pageSize={pagination.pageSize}
+                                onPageChange={(pageIndex) => setPagination((prev) => ({ ...prev, pageIndex }))}
+                            />
+                        )}
+                    </CardContent>
+                </Card>
+            </TabsContent>
+            {statusTab !== "ALL" && <TabsContent value={statusTab} className="hidden" />} 
+        </Tabs>
+      </div>
 
       <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
-            <DialogTitle>Add New Student</DialogTitle>
-            <DialogDescription>Fill in the form to register a new student.</DialogDescription>
+            <DialogTitle>Register New Student</DialogTitle>
+            <DialogDescription>Enter the student's details to create a new record.</DialogDescription>
           </DialogHeader>
           <StudentForm
             mode="add"
@@ -297,7 +286,7 @@ export default function StudentManagementPage() {
         <DialogContent className="sm:max-w-[600px]">
           <DialogHeader>
             <DialogTitle>Edit Student Record</DialogTitle>
-            <DialogDescription>Update the student's profile and academic status.</DialogDescription>
+            <DialogDescription>Modify student information and academic standing.</DialogDescription>
           </DialogHeader>
           {selectedStudent && (
             <StudentForm
@@ -315,10 +304,10 @@ export default function StudentManagementPage() {
       <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove student?</AlertDialogTitle>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will soft-delete the record for <strong>{selectedStudent?.firstName} {selectedStudent?.lastName}</strong>.
-              Their ID/email can be reused afterwards.
+              This action will soft-delete the student record for <strong>{selectedStudent?.firstName} {selectedStudent?.lastName}</strong>.
+              This cannot be easily undone from the dashboard.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -328,7 +317,7 @@ export default function StudentManagementPage() {
               disabled={isDeleting}
               className="bg-destructive hover:bg-destructive/90"
             >
-              {isDeleting ? "Deleting..." : "Delete"}
+              {isDeleting ? "Deleting..." : "Delete Record"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -336,5 +325,22 @@ export default function StudentManagementPage() {
 
       <BulkImportModal isOpen={isBulkModalOpen} onClose={() => setIsBulkModalOpen(false)} />
     </div>
+    </ScrollArea>
   );
+}
+
+function StatsCard({ title, value, icon: Icon, color }: { title: string, value: number, icon: any, color: string }) {
+    return (
+        <Card className="border shadow-sm">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+                <div className={`h-8 w-8 rounded-full flex items-center justify-center ${color}`}>
+                    <Icon className="h-4 w-4" />
+                </div>
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{value}</div>
+            </CardContent>
+        </Card>
+    )
 }

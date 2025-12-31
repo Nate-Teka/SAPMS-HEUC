@@ -8,7 +8,6 @@ export default function AuditLogsPage() {
   return (
     <div className="flex flex-col p-6 space-y-6 animate-in fade-in duration-500">
       
-      {/* --- Page Header (Reduced Size) --- */}
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           System Audit Logs
@@ -17,8 +16,6 @@ export default function AuditLogsPage() {
           Track, monitor, and analyze user activities and system changes.
         </p>
       </div>
-
-      {/* --- KPI Stats Section --- */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StatCard 
             title="Total Events Logged" 
@@ -44,24 +41,19 @@ export default function AuditLogsPage() {
             description="Users currently logged in"
         />
       </div>
-
-      {/* --- Main Content --- */}
       <AuditLogTable />
     </div>
   );
 }
 
-// Helper Component for Stats (Compact Version)
 function StatCard({ title, value, icon: Icon, color, bg, description }: any) {
     return (
       <Card className="border shadow-sm bg-background/50 hover:bg-background transition-all">
         <CardContent className="p-5 flex items-start justify-between">
           <div className="space-y-1">
-            {/* Smaller Title */}
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                 {title}
             </p>
-            {/* Smaller Value (was 3xl, now 2xl) */}
             <h2 className="text-2xl font-bold tracking-tight text-foreground">
                 {value}
             </h2>

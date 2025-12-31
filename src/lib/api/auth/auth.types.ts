@@ -1,6 +1,5 @@
 // src/lib/api/auth/auth.types.ts
 
-// This is the list of roles you provided
 export type UserRole =
   | "SYSTEM_ADMIN"
   | "PRESIDENT"
@@ -12,18 +11,17 @@ export type UserRole =
 
 export interface AuthProfile {
   firstName: string;
-  middleName?: string; // Optional if it might be null
+  middleName?: string; 
   lastName: string;
   username: string;
   email: string;
-  phoneNumber?: string; // Optional if it might be null
-  avatarUrl?: string;   // Optional if it might be null
+  phoneNumber?: string; 
+  avatarUrl?: string;   
   roles: UserRole[];
   departmentId?: number | null;
   departmentName?: string | null;
 }
 
-// The rest of your types remain the same
 export interface AuthToken {
   sub: string;
   authorities: string[];
@@ -50,4 +48,30 @@ export interface CompleteProfileRequest {
 
 export interface MessageResponseDTO {
   message: string;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
+// src/lib/api/auth/auth.types.ts
+
+// 1. Strict Profile Update Request (No name/email/roles)
+export interface UserProfileUpdateRequest {
+  username: string;
+  phoneNumber?: string;
+  gender?: string; // "MALE" | "FEMALE"
+  profilePictureUrl?: string;
+}
+
+// 2. Password Change Request
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
 }

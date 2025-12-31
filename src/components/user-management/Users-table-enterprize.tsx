@@ -68,15 +68,11 @@ import {
   MoreVertical
 } from "lucide-react";
 import UserActionsMenu from "./UserActionsMenu";
-import {
-  arrayMove,
-  useSortable,
-} from "@dnd-kit/sortable";
-import { IconGripVertical } from "@tabler/icons-react";
 import { EditUserDrawer } from "./EditUserDrawer";
 import { AddUserModal } from "@/app/admin/users/AddUserModal";
 import { Card, CardContent } from "@/components/ui/card";
 
+// --- Helpers ---
 const fullName = (u: Partial<ApiUser>) =>
   `${u.firstName ?? ""} ${u.middleName ?? ""} ${u.lastName ?? ""}`
     .replace(/\s+/g, " ")
@@ -125,25 +121,30 @@ const exportToCSV = (data: ApiUser[]) => {
   link.click();
 };
 
-// --- Sub-components ---
-function DragHandle({ id }: { id: number }) {
-  const { attributes, listeners } = useSortable({ id });
-  return (
-    <Button
-      {...attributes}
-      {...listeners}
-      variant="ghost"
-      size="icon"
-      className="text-muted-foreground/50 h-6 w-6 hover:bg-transparent hover:text-foreground cursor-grab active:cursor-grabbing"
-      onClick={(e) => e.stopPropagation()}
-    >
-      <IconGripVertical className="h-4 w-4" />
-      <span className="sr-only">Drag to reorder</span>
-    </Button>
-  );
-}
+const getUserAvatarColor = (name: string) => {
+  const colors = [
+    "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800",
+    "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800",
+    "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800",
+    "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800",
+    "bg-teal-100 text-teal-700 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400 dark:border-teal-800",
+    "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800",
+    "bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-800",
+    "bg-violet-100 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-400 dark:border-violet-800",
+    "bg-fuchsia-100 text-fuchsia-700 border-fuchsia-200 dark:bg-fuchsia-900/30 dark:text-fuchsia-400 dark:border-fuchsia-800",
+    "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800",
+  ];
 
-// Columns Definition
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  
+  const index = Math.abs(hash) % colors.length;
+  return colors[index];
+};
+
+// --- Columns Definition ---
 const userColumns = (
   expandedRow: string | null,
   toggleExpand: (id: string) => void
@@ -158,6 +159,7 @@ const userColumns = (
         }
         onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
         onClick={(e) => e.stopPropagation()}
+        className="translate-y-[2px]"
       />
     ),
     cell: ({ row }) => (
@@ -165,6 +167,7 @@ const userColumns = (
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
         onClick={(e) => e.stopPropagation()}
+        className="translate-y-[2px]"
       />
     ),
     enableSorting: false,
@@ -173,24 +176,32 @@ const userColumns = (
   {
     id: "fullName",
     header: "User Profile",
-    cell: ({ row }) => (
-      <div className="flex items-center gap-3">
-        <Avatar className="h-9 w-9 border border-border/50">
-          <AvatarImage src={row.original.profilePictureUrl || undefined} />
-          <AvatarFallback className="bg-primary/5 text-primary text-xs font-bold">
-            {initials(row.original)}
-          </AvatarFallback>
-        </Avatar>
-        <div className="flex flex-col">
-          <span className="text-sm font-semibold text-foreground">
-            {fullName(row.original) || row.original.username}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {row.original.email}
-          </span>
+    cell: ({ row }) => {
+      const user = row.original;
+     
+      const name = fullName(user) || user.username;
+     
+      const colorClass = getUserAvatarColor(name);
+
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar className="h-9 w-9 border border-border/20">
+            <AvatarImage src={user.profilePictureUrl || undefined} />
+            <AvatarFallback className={`text-xs font-bold ${colorClass}`}>
+              {initials(user)}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex flex-col">
+            <span className="text-sm font-semibold text-foreground">
+              {name}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {user.email}
+            </span>
+          </div>
         </div>
-      </div>
-    ),
+      );
+    },
   },
   {
     id: "roles",
@@ -352,33 +363,16 @@ export default function UserTable() {
     getSortedRowModel: getSortedRowModel(),
   });
 
-  // --- Helper: Derived Stats (Mock calculation based on current page for UI demo) ---
-  // In a real app, you'd fetch these stats from a dedicated endpoint
+  // --- Derived Stats ---
   const stats = useMemo(() => {
     return {
         total: totalElements,
-        active: totalElements, // Placeholder if backend doesn't give specific count
+        active: totalElements, // Placeholder
         newThisMonth: Math.floor(totalElements * 0.1) // Placeholder
     }
   }, [totalElements]);
 
   // --- Event Handlers ---
-  const openAddSheet = () => {
-    setSelectedUser(null);
-    setFormValues({
-      firstName: "",
-      middleName: "",
-      lastName: "",
-      username: "",
-      email: "",
-      phoneNumber: "",
-      gender: "UNSPECIFIED",
-      deleted: false,
-      roles: [],
-    });
-    setIsSheetOpen(true);
-  };
-
   const openEditSheet = (user: ApiUser) => {
     setSelectedUser(user);
     setFormValues({
@@ -482,11 +476,9 @@ export default function UserTable() {
     );
   };
 
-  // --- Render ---
   return (
     <div className="space-y-6">
       
-      {/* --- Stats Overview --- */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <StatCard 
             title="Total Users" 

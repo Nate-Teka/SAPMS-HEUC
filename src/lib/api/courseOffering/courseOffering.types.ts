@@ -18,7 +18,6 @@ export interface CourseOfferingRequest {
 }
 
 
-// Based on CourseOfferingResponseDTO.java (for a 'get by id' in the future)
 export interface CourseOfferingResponse {
   id: number;
   status: string;
@@ -46,9 +45,6 @@ export interface UpdateScheduleRequest {
   scheduleSlots: ScheduleSlot[];
 }
 
-// ... existing types ...
-
-// --- NEW TYPE FOR BULK CREATION ---
 export interface SectionInstructorPair {
   sectionId: number;
   instructorId: number;
@@ -60,5 +56,10 @@ export interface BulkCourseOfferingRequest {
   contactHours: number;
   yearLevels: number[];
   status: string;
-  assignments: SectionInstructorPair[]; // This matches the backend DTO
+  assignments: SectionInstructorPair[]; 
+}
+
+export interface CopySemesterRequest {
+  sourceSemesterId: number;
+  targetSemesterId: number;
 }

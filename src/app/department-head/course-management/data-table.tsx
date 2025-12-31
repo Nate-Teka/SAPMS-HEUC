@@ -8,7 +8,7 @@ import {
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
-  getPaginationRowModel,
+  // We don't use getPaginationRowModel anymore because we do manual pagination
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table"
@@ -23,12 +23,18 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
-  filterColumnId: string // The column ID to use for the search filter
-  filterPlaceholder: string // Placeholder text for the filter input
+  filterColumnId: string
+  filterPlaceholder: string
+  // New props for server-side pagination
+  pageCount: number
+  pageIndex: number
+  pageSize: number
+  onPageChange: (pageIndex: number) => void
 }
 
 export function DataTable<TData, TValue>({
@@ -36,6 +42,10 @@ export function DataTable<TData, TValue>({
   data,
   filterColumnId,
   filterPlaceholder,
+  pageCount,
+  pageIndex,
+  pageSize,
+  onPageChange,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
@@ -43,21 +53,37 @@ export function DataTable<TData, TValue>({
   const table = useReactTable({
     data,
     columns,
+    // Tell the table how many pages there are
+    pageCount: pageCount,
+    state: {
+      sorting,
+      columnFilters,
+      pagination: {
+        pageIndex,
+        pageSize,
+      },
+    },
+    // Manual pagination is key for server-side data
+    manualPagination: true,
+    onPaginationChange: (updater) => {
+        if (typeof updater === 'function') {
+            const newState = updater({ pageIndex, pageSize });
+            onPageChange(newState.pageIndex);
+        } else {
+            onPageChange(updater.pageIndex);
+        }
+    },
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
     onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
-    state: {
-      sorting,
-      columnFilters,
-    },
   })
 
   return (
-    <div>
-      <div className="flex items-center py-4">
+    <div className="space-y-4">
+      {/* Filters */}
+      <div className="flex items-center">
         <Input
           placeholder={filterPlaceholder}
           value={(table.getColumn(filterColumnId)?.getFilterValue() as string) ?? ""}
@@ -67,6 +93,8 @@ export function DataTable<TData, TValue>({
           className="max-w-sm"
         />
       </div>
+
+      {/* Table */}
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -111,23 +139,32 @@ export function DataTable<TData, TValue>({
           </TableBody>
         </Table>
       </div>
-      <div className="flex items-center justify-end space-x-2 py-4">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => table.previousPage()}
-          disabled={!table.getCanPreviousPage()}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => table.nextPage()}
-          disabled={!table.getCanNextPage()}
-        >
-          Next
-        </Button>
+
+      {/* Pagination Controls */}
+      <div className="flex items-center justify-between px-2">
+        <div className="text-sm text-muted-foreground">
+            Page {pageIndex + 1} of {pageCount}
+        </div>
+        <div className="flex items-center space-x-2">
+            <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onPageChange(pageIndex - 1)}
+            disabled={pageIndex === 0}
+            >
+            <ChevronLeft className="h-4 w-4" />
+            Previous
+            </Button>
+            <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onPageChange(pageIndex + 1)}
+            disabled={pageIndex >= pageCount - 1}
+            >
+            Next
+            <ChevronRight className="h-4 w-4" />
+            </Button>
+        </div>
       </div>
     </div>
   )

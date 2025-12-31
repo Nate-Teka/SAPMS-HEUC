@@ -17,7 +17,7 @@ import {
   Percent,
   Building2,
 } from "lucide-react";
-
+import {ScrollArea} from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,9 +53,6 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Toaster } from "sonner";
 import { Progress } from "@/components/ui/progress";
-
-// --- API Imports ---
-// IMPORTANT: Ensure your imports point to the correct file paths
 import { useGetCurrentSemester } from "@/lib/api/academic-semester/academic-semester.hooks"; 
 import { useGetDepartments } from "@/lib/api/department/department.hooks";
 import {
@@ -130,6 +127,7 @@ export default function ProgramOfficerScheduler() {
   }, [offerings, searchTerm, yearFilter, departmentFilter]);
 
   return (
+    <ScrollArea className="h-[calc(100vh-64px)] w-full">
     <div className="flex flex-col p-6 space-y-6 animate-in fade-in duration-500">
       <Toaster position="top-center" richColors />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -403,8 +401,6 @@ export default function ProgramOfficerScheduler() {
           )}
         </CardContent>
       </Card>
-
-      {/* --- Scheduler Modal --- */}
       {selectedOffering && (
         <SchedulerDialog
           open={isModalOpen}
@@ -413,12 +409,9 @@ export default function ProgramOfficerScheduler() {
         />
       )}
     </div>
+    </ScrollArea>
   );
 }
-
-// ----------------------------------------------------------------------
-// SUB-COMPONENTS (StatCard, StatusBadge, SchedulerDialog, SmartScheduleRow)
-// ----------------------------------------------------------------------
 
 function StatCard({ title, value, description, icon: Icon, className, iconClass }: any) {
   return (
@@ -532,7 +525,6 @@ function SchedulerDialog({ open, onOpenChange, offering }: { open: boolean, onOp
               </div>
               
               <div className="space-y-2">
-                {/* --- RENDER SMART ROWS HERE --- */}
                 {fields.map((field, index) => (
                   <SmartScheduleRow 
                     key={field.id} 
@@ -584,13 +576,10 @@ function SchedulerDialog({ open, onOpenChange, offering }: { open: boolean, onOp
   );
 }
 
-// --- SMART ROW COMPONENT (Handles Availability Logic) ---
 function SmartScheduleRow({ index, control, remove, semesterId }: any) {
-  // We watch the values of THIS specific row to trigger the API
   const watchedDay = useWatch({ control, name: `scheduleSlots.${index}.day` });
   const watchedPeriods = useWatch({ control, name: `scheduleSlots.${index}.periods` });
 
-  // Fetch available rooms based on what the user typed
   const { data: availableRooms, isLoading: loadingRooms } = useGetAvailableRooms(
       semesterId, 
       watchedDay, 
@@ -600,7 +589,6 @@ function SmartScheduleRow({ index, control, remove, semesterId }: any) {
 
   return (
       <div className="grid grid-cols-12 gap-3 items-start animate-in slide-in-from-left-2 duration-300">
-          {/* Day Selector */}
           <div className="col-span-3">
               <Controller
                   control={control}
@@ -615,8 +603,6 @@ function SmartScheduleRow({ index, control, remove, semesterId }: any) {
                   )}
               />
           </div>
-
-          {/* Period Input */}
           <div className="col-span-3">
               <Controller
                   control={control}
@@ -627,7 +613,6 @@ function SmartScheduleRow({ index, control, remove, semesterId }: any) {
               />
           </div>
 
-          {/* Smart Room Selector */}
           <div className="col-span-5">
               <Controller
                   control={control}
@@ -663,8 +648,7 @@ function SmartScheduleRow({ index, control, remove, semesterId }: any) {
                   )}
               />
           </div>
-
-          {/* Delete Button */}
+          
           <div className="col-span-1 flex justify-center pt-1">
               <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full" onClick={() => remove(index)}>
                   <Trash2 className="h-4 w-4" />
